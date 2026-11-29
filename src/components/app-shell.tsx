@@ -19,7 +19,6 @@ import {
   Target,
   Zap,
   HelpCircle,
-  UserRound,
   MessageSquare,
   Tv,
 } from "lucide-react";
@@ -107,9 +106,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
         { label: "Rastreamento", to: "/client", icon: MapPin, match: (p) => p === "/client" || p === "/client/" },
         { label: "Histórico de Fretes", to: "/client/fretes", icon: Package, match: (p) => p.startsWith("/client/fretes") },
         { label: "Documentos", to: "/client/documentos", icon: FileText, match: (p) => p.startsWith("/client/documentos") },
-        { label: "Relatórios", to: "/relatorios", icon: BarChart3, match: (p) => p === "/relatorios" },
-        { label: "Financeiro", to: "/client/financeiro", icon: DollarSign, match: (p) => p === "/client/financeiro" },
-        { label: "Perfil", to: "/client/perfil", icon: UserRound, match: (p) => p === "/client/perfil" },
+        { label: "Relatórios", to: "/client/relatorios", icon: BarChart3, match: (p) => p.startsWith("/client/relatorios") },
       ],
     },
   ],
