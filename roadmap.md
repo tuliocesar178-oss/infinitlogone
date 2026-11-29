@@ -1,13 +1,13 @@
 # Roadmap
 
 ## Disponibilidade do motorista (17/11)
-- [ ] Diagnosticar bloqueio ao ficar online e indicação desatualizada
-- [ ] Corrigir controle explícito e persistência sem alterar aprovação ou ofertas
-- [ ] Validar testes e alternância autenticada com leitura após recarregar
+- [x] Diagnosticar falha silenciosa e indicação desatualizada
+- [x] Botão Ficar online/offline com confirmação real; aprovação e regras de ofertas preservadas; 4 testes
+- [ ] Validar alternância numa conta de motorista — acesso à conta de teste recusado
 
 ## Publicação do frete (17/11)
-- [ ] Identificar erro atual ao publicar o frete
-- [ ] Corrigir causa e validar publicação sem enviar ofertas reais durante testes
+- [x] Botão desativado sem aviso quando valor do motorista fica abaixo do piso ANTT; agora explica o motivo
+- [ ] Publicar frete real com valor acima do piso — não enviei ofertas reais nos testes
 
 ## Resultado do teste push (17/11)
 - [x] Identificar testes aceitos pelo provedor marcados incorretamente como ignorados por concorrência
