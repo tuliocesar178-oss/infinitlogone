@@ -46,3 +46,4 @@
 - Driver availability changes use a shared checked mutation for paired status/availability and invalidate all driver displays; visiting home never changes availability, preventing false online success and stale indicators.
 - Staff change client passwords only via an authenticated server function on the linked Auth account (client-only role targets), auditing results without secrets; never create accounts there.
 - Tracking delivery evidence resolves order-scoped private storage paths into short-lived signed URLs only after the validated tracking lookup; never render raw paths or make the bucket public.
+- Freight creation shares one controller and field sections; see src/components/freight/AGENTS.md for persistence boundaries.

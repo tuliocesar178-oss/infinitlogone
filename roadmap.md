@@ -1,5 +1,11 @@
 # Roadmap
 
+## Cadastro de fretes em página única (29/11)
+- [x] Reorganizar cliente, obra, endereços, agendamento, carga, veículos, carrocerias, ANTT, documentos e distribuição na página existente
+- [x] Preservar gravação e regras; retomada usa o mesmo UUID e não reenvia ofertas publicadas; preenchimento guardado por usuário/aba, arquivos precisam ser selecionados novamente após recarga
+- [x] 38 testes; computador/tablet/celular sem rolagem horizontal; cliente e obra, CEP/pontos, rota rodoviária de 98,8 km, Truck de 3 eixos, ANTT 1045,51, valores 2500/1800 e anexo lidos após salvar
+- [x] Publicação autorizada PED-0408259C com cinco ofertas; encerrado pela tela existente, frete e cinco ofertas confirmados cancelados
+
 ## Histórico completo do cliente (29/11)
 - [x] Histórico com todas as situações, filtros (situação, obra, período, código), detalhes e carregamento progressivo; 9 testes
 - [ ] Conferir visualmente na conta do Tulio — entrada na conta dele foi recusada anteriormente
@@ -16,7 +22,7 @@
 
 ## Publicação do frete (17/11)
 - [x] Botão desativado sem aviso quando valor do motorista fica abaixo do piso ANTT; agora explica o motivo
-- [ ] Publicar frete real com valor acima do piso — não enviei ofertas reais nos testes
+- [x] Publicação autorizada PED-0408259C acima do piso e cinco ofertas confirmadas; teste cancelado depois
 
 ## Resultado do teste push (17/11)
 - [x] Identificar testes aceitos pelo provedor marcados incorretamente como ignorados por concorrência
