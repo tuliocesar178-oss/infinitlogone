@@ -5,7 +5,7 @@ import { Camera, CheckCircle2, ChevronLeft, ChevronRight, Circle, Clock3, Downlo
 import { supabase } from "@/integrations/supabase/client";
 import { EvidenceImage } from "@/components/client/evidence-image";
 import { getClientOrderEvidence } from "@/lib/client-tracking.functions";
-import { statusLabel } from "@/lib/order-status";
+import { clientStatusLabel } from "@/lib/order-status";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -253,7 +253,7 @@ function EvidenceViewer({ item, items, onSelect, onClose }: { item: ClientEviden
               <p>Enviado por: <span className="font-medium text-foreground">{item.uploader_name}</span></p>
               <p>Data e hora: <span className="font-medium text-foreground">{new Date(item.created_at).toLocaleString("pt-BR")}</span></p>
               {item.latitude != null && item.longitude != null && <p className="flex items-center gap-1"><MapPin className="h-4 w-4" /> Local do registro disponível</p>}
-              <p>Etapa: <span className="font-medium text-foreground">{statusLabel(item.event_status)}</span></p>
+              <p>Etapa: <span className="font-medium text-foreground">{clientStatusLabel(item.event_status)}</span></p>
             </div>
             {imageUrl && <Button asChild><a href={imageUrl} download={item.label ?? undefined} target="_blank" rel="noopener noreferrer"><Download />Baixar imagem</a></Button>}
           </div>

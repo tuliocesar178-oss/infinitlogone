@@ -18,7 +18,7 @@ import {
   vehicleName,
   type ClientTrackingOrder,
 } from "@/lib/client-tracking";
-import { statusLabel } from "@/lib/order-status";
+import { clientStatusLabel } from "@/lib/order-status";
 import { isClientHistoryOrder } from "@/lib/client-history";
 
 export const Route = createFileRoute("/_authenticated/client/")({
@@ -163,7 +163,7 @@ function ActiveOrderButton({ order, selected, onSelect }: { order: ClientTrackin
     >
       <div className="flex items-start justify-between gap-3">
         <span className="text-sm font-bold">{order.code}</span>
-        <span className="rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold uppercase text-brand">{statusLabel(order.status)}</span>
+        <span className="rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold uppercase text-brand">{clientStatusLabel(order.status)}</span>
       </div>
       <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
         <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -173,7 +173,7 @@ function ActiveOrderButton({ order, selected, onSelect }: { order: ClientTrackin
       <div className="mt-4 border-t pt-3">
         <div className="flex items-center gap-2 text-xs">
           <span className="h-2 w-2 rounded-full bg-success" />
-          <span className="font-semibold">{order.driver ? "Motorista confirmado" : "Aguardando motorista"}</span>
+          <span className="font-semibold">{clientStatusLabel(order.status)}</span>
         </div>
         <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
           <span className="truncate">{order.driver?.name ?? "A definir"}</span>
@@ -204,7 +204,7 @@ function SelectedTracking({
   return (
     <>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do frete">
-        <Metric label="Status" value={statusLabel(order.status)} highlight />
+        <Metric label="Status" value={clientStatusLabel(order.status)} highlight />
         <Metric label="Previsão" value={eta} />
         <Metric label="Distância restante" value={order.distance_to_destination_km != null ? `${order.distance_to_destination_km.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km` : "Sob consulta"} />
         <Metric label="Motorista" value={order.driver?.name ?? "Aguardando definição"} />

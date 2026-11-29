@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { STATUS_LABEL, statusBadgeClass } from "@/lib/order-status";
+import { clientStatusLabel, statusBadgeClass } from "@/lib/order-status";
 
 export const Route = createFileRoute("/_authenticated/client/relatorios")({
   head: () => ({ meta: [{ title: 'client · relatorios — INFINITLOG' }, { name: "description", content: 'client · relatorios — INFINITLOG. Informações e acompanhamento na plataforma INFINITLOG VAPT VUPT.' }, { property: "og:title", content: 'client · relatorios — INFINITLOG' }, { property: "og:description", content: 'client · relatorios — INFINITLOG. Informações e acompanhamento na plataforma INFINITLOG VAPT VUPT.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" } ] }),
@@ -288,7 +288,7 @@ function ClientReports() {
       routeLabel(order.origin_city, order.origin_state),
       routeLabel(order.destination_city, order.destination_state),
       distance(order).toFixed(2),
-      STATUS_LABEL[order.status] ?? order.status,
+      clientStatusLabel(order.status),
     ]);
 
     const csv = [header, ...body]
@@ -361,7 +361,7 @@ function ClientReports() {
                   <SelectItem value="all">Todos os status</SelectItem>
                   {statusOptions.map((status) => (
                     <SelectItem key={status} value={status}>
-                      {STATUS_LABEL[status] ?? status}
+                      {clientStatusLabel(status)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -614,7 +614,7 @@ function ClientReports() {
                           </td>
                           <td className="px-3 py-3">
                             <Badge className={statusBadgeClass(order.status)} variant="outline">
-                              {STATUS_LABEL[order.status] ?? order.status}
+                              {clientStatusLabel(order.status)}
                             </Badge>
                           </td>
                         </tr>

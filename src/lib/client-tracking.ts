@@ -67,7 +67,7 @@ export function driverStatusLabel(driver: TrackingDriver): string {
     inactive: "Inativo",
     pending: "Cadastro em análise",
   };
-  return value ? (labels[value] ?? "Status atualizado") : "Motorista confirmado";
+  return value ? (labels[value] ?? "Status atualizado") : "Em rota";
 }
 
 export function relativeUpdate(value: string | null): string {

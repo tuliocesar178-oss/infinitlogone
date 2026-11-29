@@ -15,7 +15,12 @@ import {
   User,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { PUBLIC_TIMELINE, publicStatus, STATUS_LABEL } from "@/lib/order-status";
+import {
+  clientEventLabel,
+  clientHistoryEvents,
+  PUBLIC_TIMELINE,
+  publicStatus,
+} from "@/lib/order-status";
 import { TripMap } from "@/components/trip-map";
 import { getPublicTracking } from "@/lib/tracking-public.functions";
 import { useServerFn } from "@tanstack/react-start";
@@ -470,25 +475,29 @@ function TrackingPage() {
             )}
 
             {/* History */}
-            {!!data.events?.length && (
-              <div className="card-soft mt-6 p-6">
-                <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-                  Histórico
-                </h2>
-                <ul className="mt-4 space-y-3 text-sm">
-                  {[...data.events].reverse().map((e, i) => (
-                    <li key={i} className="flex items-start justify-between gap-3">
-                      <span className="text-muted-foreground">
-                        {STATUS_LABEL[e.to_status ?? ""] ?? e.event_type}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {new Date(e.created_at).toLocaleString("pt-BR")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            {(() => {
+              const visibleEvents = clientHistoryEvents(data.events ?? []);
+              if (!visibleEvents.length) return null;
+              return (
+                <div className="card-soft mt-6 p-6">
+                  <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                    Histórico
+                  </h2>
+                  <ul className="mt-4 space-y-3 text-sm">
+                    {[...visibleEvents].reverse().map((e, i) => (
+                      <li key={i} className="flex items-start justify-between gap-3">
+                        <span className="text-muted-foreground">
+                          {clientEventLabel(e.to_status, e.event_type)}
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {new Date(e.created_at).toLocaleString("pt-BR")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
           </>
         )}
       </main>

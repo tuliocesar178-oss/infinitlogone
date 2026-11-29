@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { evidenceLabel, isEvidencePhoto, type ClientEvidenceItem } from "@/components/client/tracking-evidence";
 import { supabase } from "@/integrations/supabase/client";
 import { getClientOrderEvidence } from "@/lib/client-tracking.functions";
-import { statusLabel } from "@/lib/order-status";
+import { clientStatusLabel } from "@/lib/order-status";
 
 export const Route = createFileRoute("/_authenticated/client/documentos")({
   head: () => ({
@@ -55,7 +55,7 @@ function ClientDocuments() {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     return ((data?.evidence ?? []) as ClientEvidenceItem[]).filter((item) => {
       if (!term) return true;
-      return [evidenceLabel(item), orderCodes.get(item.order_id), statusLabel(item.event_status)]
+      return [evidenceLabel(item), orderCodes.get(item.order_id), clientStatusLabel(item.event_status)]
         .some((value) => value?.toLocaleLowerCase("pt-BR").includes(term));
     }).sort((a, b) => b.created_at.localeCompare(a.created_at));
   }, [data?.evidence, orderCodes, search]);
@@ -96,7 +96,7 @@ function ClientDocuments() {
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate text-sm font-semibold">{evidenceLabel(item)}</h2><p className="mt-1 text-xs text-muted-foreground">Pedido {orderCodes.get(item.order_id) ?? "—"}</p></div>{photo ? <ImageIcon className="h-4 w-4 shrink-0 text-brand" /> : <FileText className="h-4 w-4 shrink-0 text-brand" />}</div>
                     <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground"><Calendar className="h-3.5 w-3.5" />{new Date(item.created_at).toLocaleString("pt-BR")}</div>
-                    <p className="mt-2 text-xs text-muted-foreground">{statusLabel(item.event_status)} · {item.uploader_name}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">{clientStatusLabel(item.event_status)} · {item.uploader_name}</p>
                     <div className="mt-4 flex gap-2"><Button variant="outline" size="sm" className="flex-1" onClick={() => openEvidence(item)}><Eye />Visualizar</Button>{item.url && <Button size="sm" variant="outline" onClick={() => openEvidence(item)} aria-label={`Abrir ${evidenceLabel(item)} para baixar`}><Download /></Button>}</div>
                   </div>
                 </article>

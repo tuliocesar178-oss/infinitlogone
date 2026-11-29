@@ -93,6 +93,37 @@ export function statusBadgeClass(s?: string | null): string {
   return STATUS_BADGE_CLASS[s] ?? "bg-muted text-muted-foreground";
 }
 
+// Etapas internas de despacho que o cliente nunca lê com estes nomes.
+// Elas aparecem com o rótulo da fase a que pertencem, ou ficam fora do histórico.
+const CLIENT_STATUS_LABEL: Record<string, string> = {
+  awaiting_driver: "Preparando para coleta",
+  driver_assigned: "Em deslocamento para coleta",
+};
+
+const CLIENT_HIDDEN_STATUSES = new Set(["awaiting_driver", "driver_assigned"]);
+
+/** Rótulo de situação usado em todas as telas do cliente. */
+export function clientStatusLabel(s?: string | null): string {
+  if (!s) return "—";
+  return CLIENT_STATUS_LABEL[s] ?? STATUS_LABEL[s] ?? "—";
+}
+
+/** true quando a situação é interna e não deve aparecer para o cliente. */
+export function isClientHiddenStatus(s?: string | null): boolean {
+  return !!s && CLIENT_HIDDEN_STATUSES.has(s);
+}
+
+/** Eventos que o cliente pode ver no histórico da rota. */
+export function clientHistoryEvents<T extends { to_status?: string | null }>(events: T[]): T[] {
+  return events.filter((e) => !isClientHiddenStatus(e.to_status));
+}
+
+/** Rótulo de um evento do histórico: situação conhecida, senão o tipo do evento. */
+export function clientEventLabel(toStatus?: string | null, fallback = ""): string {
+  if (toStatus && STATUS_LABEL[toStatus]) return clientStatusLabel(toStatus);
+  return fallback || "—";
+}
+
 // Options for status filter dropdowns — deduplicated, user-facing only.
 export const STATUS_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: "planning", label: "Planejamento" },
@@ -124,7 +155,7 @@ export function publicStatus(s: string): { key: string; label: string } {
     case "negotiating":
       return { key: "negotiating", label: "Em negociação" };
     case "driver_assigned":
-      return { key: "driver_assigned", label: "Motorista confirmado" };
+      return { key: "en_route_pickup", label: "Motorista a caminho da coleta" };
     case "en_route_pickup":
     case "in_transit_to_pickup":
     case "near_pickup":
@@ -158,7 +189,7 @@ export function publicStatus(s: string): { key: string; label: string } {
 
 export const PUBLIC_TIMELINE = [
   { key: "preparing", label: "Preparando para coleta" },
-  { key: "driver_assigned", label: "Motorista confirmado" },
+  { key: "en_route_pickup", label: "Motorista a caminho da coleta" },
   { key: "loaded", label: "Carga coletada" },
   { key: "in_transit", label: "Em trânsito" },
   { key: "near_destination", label: "Próximo ao destino" },

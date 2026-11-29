@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ChevronRight } from 'lucide-react';
-import { statusLabel, statusBadgeClass } from '@/lib/order-status';
+import { clientStatusLabel, statusBadgeClass } from '@/lib/order-status';
 import { brl } from '@/lib/pf';
 
 export interface HistoryOrder {
@@ -19,7 +19,7 @@ export function HistoryRow({ o }: { o: HistoryOrder }) {
   const value = o.client_amount ?? o.price;
   return <article className="grid grid-cols-1 gap-3 py-4 md:grid-cols-[1.1fr_2fr_1.3fr_auto] md:items-center">
     <div><p className="font-semibold">{o.code}</p>
-      <span className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadgeClass(o.status)}`}>{statusLabel(o.status)}</span>
+      <span className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadgeClass(o.status)}`}>{clientStatusLabel(o.status)}</span>
       <p className="mt-1 text-xs text-muted-foreground">Coleta {day(o.pickup_window_start)} · {o.completed_at ? 'Concluído' : 'Entrega'} {day(o.completed_at ?? o.delivery_window_end)}</p></div>
     <div className="min-w-0 text-sm"><p className="break-words"><span className="text-muted-foreground">De:</span> {o.origin_address || '—'}</p><p className="break-words"><span className="text-muted-foreground">Para:</span> {o.destination_address || '—'}</p>
       <p className="text-xs text-muted-foreground">{o.work?.name ? `Obra ${o.work.name} · ` : ''}{o.cargo_product || o.cargo_description || 'Produto não informado'}</p></div>
