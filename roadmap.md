@@ -1,5 +1,9 @@
 # Roadmap
 
+## Senha de clientes pela equipe (29/11)
+- [x] Alterar senha na aba Clientes com confirmação, permissões admin/operacional e histórico sem senha; 10 testes
+- [ ] Testar troca e login real de um cliente — sem conta de cliente de teste autorizada; não alterei senhas reais
+
 ## Disponibilidade do motorista (17/11)
 - [x] Diagnosticar falha silenciosa e indicação desatualizada
 - [x] Botão Ficar online/offline com confirmação real; aprovação e regras de ofertas preservadas; 4 testes
