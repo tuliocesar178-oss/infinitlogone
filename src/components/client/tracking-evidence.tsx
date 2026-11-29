@@ -34,8 +34,7 @@ interface TrackingEvent {
 }
 
 const STAGES = [
-  { key: "preparing", statuses: ["planning", "created", "preparing", "awaiting_driver"], label: "Solicitação recebida", description: "A operação foi cadastrada e preparada pela InfinitLog." },
-  { key: "driver_assigned", statuses: ["negotiating", "driver_assigned"], label: "Motorista aceitou", description: "Motorista e veículo foram confirmados para o frete." },
+  { key: "preparing", statuses: ["planning", "created", "preparing", "awaiting_driver", "negotiating", "driver_assigned"], label: "Solicitação recebida", description: "A operação foi cadastrada e preparada pela InfinitLog." },
   { key: "en_route_pickup", statuses: ["en_route_pickup", "in_transit_to_pickup", "near_pickup", "arriving_pickup"], label: "Veículo deslocando", description: "O veículo está a caminho do local de coleta." },
   { key: "at_pickup", statuses: ["at_pickup"], label: "Chegada ao local de coleta", description: "A chegada à coleta foi registrada." },
   { key: "loading", statuses: ["loading"], label: "Coleta iniciada", description: "O carregamento está em andamento." },
