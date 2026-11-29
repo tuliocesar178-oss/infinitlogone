@@ -3,7 +3,7 @@
 ## Histórico completo do cliente (29/11)
 - [x] Histórico com todas as situações, filtros (situação, obra, período, código), detalhes e carregamento progressivo; 9 testes
 - [ ] Conferir visualmente na conta do Tulio — entrada na conta dele foi recusada anteriormente
-- [ ] Decidir se fretes excluídos sem conclusão aparecem — aguardando resposta; ocultos por enquanto
+- [x] Fretes excluídos sem conclusão continuam ocultos (confirmado pelo usuário)
 
 ## Senha de clientes pela equipe (29/11)
 - [x] Alterar senha na aba Clientes com confirmação, permissões admin/operacional e histórico sem senha; 10 testes
