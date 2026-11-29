@@ -1,185 +1,70 @@
-import { COMMERCIAL_ORDERS } from "@/lib/order-projections";
-import { getClientIdentityIds } from '@/lib/client-identity.functions';
-import { CLIENT_HISTORY_FILTER } from '@/lib/client-history';
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useState } from "react";
+import { COMMERCIAL_ORDERS } from "@/lib/order-projections";
+import { getClientIdentityIds } from "@/lib/client-identity.functions";
+import { CLIENT_HISTORY_FILTER, HISTORY_PAGE_SIZE, codeSearchPattern, historyRange, historyStatusRule } from "@/lib/client-history";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
-import { useState } from "react";
-import { 
-  Search, 
-  Filter, 
-  ChevronRight, 
-  FileText, 
-  Download,
-  Calendar,
-  MapPin,
-  Truck,
-  User,
-  Package
-} from "lucide-react";
-import { statusLabel, statusBadgeClass } from "@/lib/order-status";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { Button } from "@/components/ui/button";
+import { HistoryFilters, type HistoryFilterState } from "@/components/client/history-filters";
+import { HistoryRow, type HistoryOrder } from "@/components/client/history-row";
 
 export const Route = createFileRoute("/_authenticated/client/fretes")({
-  head: () => ({ meta: [{ title: 'client · fretes — INFINITLOG' }, { name: "description", content: 'client · fretes — INFINITLOG. Informações e acompanhamento na plataforma INFINITLOG VAPT VUPT.' }, { property: "og:title", content: 'client · fretes — INFINITLOG' }, { property: "og:description", content: 'client · fretes — INFINITLOG. Informações e acompanhamento na plataforma INFINITLOG VAPT VUPT.' }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" } ] }),
+  head: () => ({ meta: [{ title: "Histórico de fretes — INFINITLOG" }, { name: "description", content: "Histórico completo dos fretes do cliente na INFINITLOG VAPT VUPT, com filtros por situação, obra e período." }, { property: "og:title", content: "Histórico de fretes — INFINITLOG" }, { property: "og:description", content: "Fretes em andamento, entregues, concluídos e cancelados do cliente." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: ClientOrdersList,
 });
 
+const COLUMNS = "id,code,tracking_code,status,created_at,pickup_window_start,completed_at,delivery_window_end,origin_address,destination_address,cargo_product,cargo_description,recorded_distance_km,distance_km,client_amount,price,deleted_at,work_id,driver:drivers!orders_driver_id_fkey(full_name),vehicle:vehicles(plate,model)";
+
 function ClientOrdersList() {
-  const [search, setSearch] = useState("");
-  
-  const { data: orders, isLoading, isError } = useQuery({
-    queryKey: ["client-orders"],
+  const [filters, setFilters] = useState<HistoryFilterState>({ status: "all", from: "", to: "", workId: "", code: "" });
+  const deferred = useDeferredValue(filters);
+  const ids = useQuery({ queryKey: ["client-identity-ids"], queryFn: () => getClientIdentityIds(), staleTime: 300_000 });
+  const works = useQuery({
+    queryKey: ["client-history-works", ids.data], enabled: !!ids.data?.length,
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return [];
-      const clientIds = await getClientIdentityIds();
-      const { data, error } = await supabase
-        .from(COMMERCIAL_ORDERS)
-        .select(`
-          *,
-          driver:drivers!orders_driver_id_fkey(full_name),
-          vehicle:vehicles(plate, model)
-        `)
-        .in("client_id", clientIds)
-        .or(CLIENT_HISTORY_FILTER)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data || [];
-    }
+      const r = await supabase.from("works").select("id,name").in("client_id", ids.data!).order("name");
+      if (r.error) throw r.error;
+      return r.data ?? [];
+    },
   });
-
-  const filteredOrders = orders?.filter(o => 
-    o.code?.toLowerCase().includes(search.toLowerCase()) ||
-    o.invoice_number?.toLowerCase().includes(search.toLowerCase()) ||
-    o.origin_city?.toLowerCase().includes(search.toLowerCase()) ||
-    o.destination_city?.toLowerCase().includes(search.toLowerCase())
-  );
-
+  const orders = useInfiniteQuery({
+    queryKey: ["client-orders", ids.data, deferred], enabled: !!ids.data, initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      if (!ids.data?.length) return [] as HistoryOrder[];
+      // RLS still limits rows to the signed-in client's linked registrations.
+      let q = supabase.from(COMMERCIAL_ORDERS).select(COLUMNS).in("client_id", ids.data).or(CLIENT_HISTORY_FILTER);
+      const rule = historyStatusRule(deferred.status);
+      if (rule?.op === "in") q = q.in("status", rule.values as never);
+      if (rule?.op === "not_in") q = q.not("status", "in", `(${rule.values.join(",")})`);
+      if (deferred.workId) q = q.eq("work_id", deferred.workId);
+      if (deferred.from) q = q.gte("created_at", `${deferred.from}T00:00:00-03:00`);
+      if (deferred.to) q = q.lte("created_at", `${deferred.to}T23:59:59-03:00`);
+      const pattern = codeSearchPattern(deferred.code);
+      if (pattern) q = q.ilike("code", pattern);
+      const [start, end] = historyRange(pageParam);
+      const r = await q.order("created_at", { ascending: false }).range(start, end);
+      if (r.error) throw r.error;
+      const names = new Map((works.data ?? []).map(w => [w.id, w.name]));
+      return (r.data ?? []).map((o: any) => ({ ...o, work: o.work_id && names.has(o.work_id) ? { name: names.get(o.work_id)! } : null })) as HistoryOrder[];
+    },
+    getNextPageParam: (last, all) => (last.length === HISTORY_PAGE_SIZE ? all.length : undefined),
+  });
+  const rows = orders.data?.pages.flat() ?? [];
+  const error = ids.error ?? orders.error;
 
   return (
-    <AppShell 
-      title="Meus Fretes" 
-      subtitle="Acompanhe o histórico e o status em tempo real de suas cargas"
-      actions={
-        <div className="flex items-center gap-3">
-          <button className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-accent">
-            <Download className="h-4 w-4" /> Exportar
-          </button>
-        </div>
-      }
-    >
+    <AppShell title="Histórico de fretes" subtitle="Todos os fretes vinculados ao seu cadastro">
       <div className="space-y-6 pb-10">
-        {/* Filters Bar */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input 
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por Pedido, NF ou Cidade..."
-              className="w-full rounded-xl border border-border bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-medium hover:bg-accent">
-              <Filter className="h-4 w-4" /> Filtros Avançados
-            </button>
-          </div>
+        <HistoryFilters value={filters} works={works.data ?? []} onChange={setFilters} />
+        <div className="card-soft divide-y divide-border px-4">
+          {error ? <p role="alert" className="py-10 text-center text-destructive">Não foi possível carregar o histórico: {error instanceof Error ? error.message : "tente novamente"}.</p>
+            : ids.isPending || orders.isPending ? <p className="py-10 text-center text-muted-foreground">Carregando fretes…</p>
+            : rows.length === 0 ? <p className="py-10 text-center text-muted-foreground">{ids.data?.length ? "Nenhum frete encontrado com estes filtros." : "Nenhum cadastro de cliente vinculado à sua conta."}</p>
+            : rows.map(o => <HistoryRow key={o.id} o={o} />)}
         </div>
-
-        {/* Orders Table */}
-        <div className="card-soft overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th className="px-6 py-4">Ordem de Serviço</th>
-                  <th className="px-6 py-4">Documentos</th>
-                  <th className="px-6 py-4">Trajeto</th>
-                  <th className="px-6 py-4">Operacional</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Detalhes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={6} className="py-10 text-center text-muted-foreground">Carregando fretes...</td>
-                  </tr>
-                ) : isError ? (
-                  <tr><td colSpan={6} className="py-10 text-center text-destructive">Não foi possível carregar o histórico. Tente novamente.</td></tr>
-                ) : filteredOrders?.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-10 text-center text-muted-foreground">Nenhum frete encontrado.</td>
-                  </tr>
-                ) : (
-                  filteredOrders?.map((order) => (
-                    <tr key={order.id} className="group hover:bg-surface-2/30 transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="font-semibold text-foreground">{order.code}</div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-
-                          <Calendar className="h-3 w-3" />
-                          {order.created_at && format(new Date(order.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="space-y-1">
-                          {order.invoice_number && (
-                            <div className="flex items-center gap-1.5 font-medium">
-                              <FileText className="h-3.5 w-3.5 text-blue-500" />
-                              NF: {order.invoice_number}
-                            </div>
-                          )}
-                          <div className="text-[11px] text-muted-foreground">CT-e: —</div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-1.5">
-                            <MapPin className="h-3 w-3 text-muted-foreground" />
-                            <span className="font-medium">{order.origin_city}</span>
-                            <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                            <span className="font-medium">{order.destination_city}</span>
-                          </div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {order.distance_km || 0} km · {order.cargo_weight_kg || 0} kg
-                          </div>
-
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <User className="h-3.5 w-3.5 text-muted-foreground" />
-                            <span>{order.driver?.full_name || "A definir"}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                            <Truck className="h-3.5 w-3.5" />
-                            <span>{order.vehicle?.plate || "—"}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ${statusBadgeClass(order.status)}`}>
-                          {statusLabel(order.status)}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <button className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-white text-muted-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm">
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        {orders.hasNextPage && <div className="text-center"><Button variant="outline" disabled={orders.isFetchingNextPage} onClick={() => orders.fetchNextPage()}>{orders.isFetchingNextPage ? "Carregando…" : "Carregar fretes mais antigos"}</Button></div>}
       </div>
     </AppShell>
   );

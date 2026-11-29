@@ -21,3 +21,11 @@ describe('client completed freight history', () => {
     expect(isClientHistoryOrder({ status: 'loading' })).toBe(false);
   });
 });
+import { historyStatusRule, historyRange, codeSearchPattern } from '../src/lib/client-history';
+describe('filtros do histórico do cliente', () => {
+  it('"Todos" não restringe a fretes ativos', () => { expect(historyStatusRule('all')).toBeNull(); });
+  it('em andamento exclui entregues, concluídos e cancelados', () => { expect(historyStatusRule('active')).toEqual({ op: 'not_in', values: ['delivered', 'finalized', 'cancelled'] }); });
+  it('cancelados filtram somente cancelados', () => { expect(historyStatusRule('cancelled')).toEqual({ op: 'in', values: ['cancelled'] }); });
+  it('paginação carrega 25 por vez sem limite total', () => { expect(historyRange(0)).toEqual([0, 24]); expect(historyRange(2)).toEqual([50, 74]); });
+  it('pesquisa por código remove curingas', () => { expect(codeSearchPattern(' PED-03%4 ')).toBe('%PED-034%'); expect(codeSearchPattern('  ')).toBeNull(); });
+});
