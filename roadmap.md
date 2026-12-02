@@ -1,5 +1,10 @@
 # Roadmap
 
+## Ocorrências na Torre após finalizar frete (02/12)
+- [x] Filtrar entregues/finalizados/completed/cancelados e ocorrências resolvidas/encerradas dos indicadores, alertas e cartões ativos; histórico preservado
+- [x] 42 testes passaram; build OK; consulta identificou três ocorrências abertas de fretes entregues
+- [ ] Conferir Torre com sessão operacional — sessão própria tem perfil motorista e redireciona para /driver; não alterei permissões nem fretes reais
+
 ## Rastreamento ultrafluido em tempo real (02/12)
 - [x] Auditar captura, transmissão, assinaturas e atualização dos mapas; GPS preso à home, snapshots divergentes, regressão temporal e refetch excessivo identificados
 - [x] Captura compartilhada no layout para todos os fretes ativos; fila local AES-GCM e confirmação atômica/idempotente; posições em canais privados por frete (aviso sem dados + leitura RLS curta), sem consulta completa por GPS

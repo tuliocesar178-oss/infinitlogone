@@ -20,6 +20,7 @@ import { formatBRL } from "@/lib/ops-central";
 import { DRIVER_COLUMNS } from "@/lib/driver-columns";
 import { Button } from '@/components/ui/button';
 import { OperationalMapWorkspace } from '@/components/ops/operational-map-workspace';
+import { activeMonitoringIncidents, isMonitoredFreight } from '@/lib/operation-board';
 
 export const Route = createFileRoute("/_authenticated/ops/central")({
   head: () => ({
@@ -56,7 +57,7 @@ function TorreDeControle() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isTvMode, setIsTvMode] = useState(false);
-  const incidentsQ = useQuery({ queryKey: ['torre-incidents'], queryFn: async () => { const rows = []; for (let offset = 0; ; offset += 1000) { const r = await supabase.from('incidents').select('id,order_id,type,priority,affects_deadline,driver_eta').is('resolved_at', null).order('id').range(offset, offset + 999); if (r.error) throw r.error; rows.push(...(r.data ?? [])); if ((r.data?.length ?? 0) < 1000) break; } return rows; }, refetchInterval: 15000 });
+  const incidentsQ = useQuery({ queryKey: ['torre-incidents'], queryFn: async () => { const rows = []; for (let offset = 0; ; offset += 1000) { const r = await supabase.from('incidents').select('id,order_id,type,priority,affects_deadline,driver_eta,resolved_at,closed_at').is('resolved_at', null).is('closed_at', null).order('id').range(offset, offset + 999); if (r.error) throw r.error; rows.push(...(r.data ?? [])); if ((r.data?.length ?? 0) < 1000) break; } return rows; }, refetchInterval: 15000 });
 
   const ordersQ = useQuery({
     queryKey: ["torre-orders"],
@@ -132,6 +133,7 @@ function TorreDeControle() {
 
   const orders = ordersQ.data || [];
   const drivers = driversQ.data || [];
+  const activeIncidents = useMemo(() => activeMonitoringIncidents(incidentsQ.data ?? [], orders), [incidentsQ.data, orders]);
 
   const filteredOrders = useMemo(() => {
     if (!searchTerm) return orders;
@@ -166,7 +168,7 @@ function TorreDeControle() {
     const today = new Date().toISOString().split("T")[0];
     const ordersToday = orders.filter(o => o.created_at.startsWith(today));
     const inTransit = orders.filter(o => ["en_route_pickup", "in_transit", "loaded"].includes(o.status));
-    const incidentFreights = new Set([...(incidentsQ.data ?? []).map(i => i.order_id), ...orders.filter(o => o.status === 'incident').map(o => o.id)]);
+    const incidentFreights = new Set([...activeIncidents.map(i => i.order_id), ...orders.filter(o => isMonitoredFreight(o) && o.status === 'incident').map(o => o.id)]);
     
     return [
       { label: "Pedidos Hoje", value: ordersToday.length, icon: Package, tint: "bg-blue-500/10 text-blue-600" },
@@ -174,7 +176,7 @@ function TorreDeControle() {
       { label: "Fretes com ocorrências", value: incidentFreights.size, icon: AlertTriangle, tint: "bg-destructive/10 text-destructive" },
       { label: "Motoristas Online", value: drivers.filter(d => d.status !== "offline").length, icon: Users, tint: "bg-emerald-500/10 text-emerald-600" },
     ];
-  }, [orders, drivers, incidentsQ.data]);
+  }, [orders, drivers, activeIncidents]);
 
   return (
     <AppShell 
@@ -207,7 +209,7 @@ function TorreDeControle() {
       }
     >
       <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><p className="text-sm text-muted-foreground">Ocorrências abertas: {incidentsQ.data?.length ?? '—'}</p><Button asChild variant="outline"><Link to="/ops/ocorrencias"><AlertTriangle />Central de Ocorrências</Link></Button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><p className="text-sm text-muted-foreground">Ocorrências abertas: {incidentsQ.data && ordersQ.data ? activeIncidents.length : '—'}</p><Button asChild variant="outline"><Link to="/ops/ocorrencias"><AlertTriangle />Central de Ocorrências</Link></Button></div>
         {incidentsQ.error && <p role="alert" className="text-destructive">Não foi possível atualizar as ocorrências.</p>}
         {/* KPI Bar */}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -264,7 +266,7 @@ function TorreDeControle() {
                                       <div className={`h-2 w-2 rounded-full ${order.priority === 'urgent' ? 'bg-red-500 animate-pulse' : 'bg-brand'}`} />
                                     </div>
                                     <div className="mt-2 text-sm font-semibold truncate">{order.client_name}</div>
-                                    {(incidentsQ.data ?? []).some(i => i.order_id === order.id) && <p className="mt-2 flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3" />Ocorrência aberta{(incidentsQ.data ?? []).some(i => i.order_id === order.id && i.affects_deadline) && ' · impacto no prazo'}</p>}
+                                    {activeIncidents.some(i => i.order_id === order.id) && <p className="mt-2 flex items-center gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3" />Ocorrência aberta{activeIncidents.some(i => i.order_id === order.id && i.affects_deadline) && ' · impacto no prazo'}</p>}
                                     <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase tracking-tight truncate">
                                       <MapPin className="h-3 w-3" />
                                       {order.origin_city} → {order.destination_city}

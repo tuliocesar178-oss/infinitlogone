@@ -3,7 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 export type BoardOrder = Database["public"]["Tables"]["orders"]["Row"] & {
   driver: { full_name: string | null; phone: string | null; photo_url?: string | null } | null;
   vehicle: { id: string; plate: string; model: string | null; brand: string | null; current_lat: number | null; current_lng: number | null; status: string; vehicle_type?: string | null } | null;
-  incident: { id: string; type: string; description: string | null; severity: string | null; created_at: string } | null;
+  incident: { id: string; type: string; description: string | null; severity: string | null; created_at: string; resolved_at?: string | null; closed_at?: string | null } | null;
   work?: { name: string } | null;
   responsible?: string | null;
   actual_delivery_at?: string | null;
@@ -26,6 +26,24 @@ export const PICKUP_STATUSES = ["at_pickup", "loading", "picked_up", "loaded"];
 export const TRANSIT_STATUSES = ["out_for_delivery", "in_transit"];
 export const NEAR_STATUSES = ["near_destination", "arriving_destination", "at_destination", "unloading"];
 export const DELIVERED_STATUSES = ["delivered", "finalized"];
+
+type MonitoredFreight = { id: string; status: string; deleted_at?: string | null };
+type MonitoredIncident = { order_id: string; resolved_at?: string | null; closed_at?: string | null };
+
+export function isMonitoredFreight(order: MonitoredFreight) {
+  return !order.deleted_at && !DELIVERED_STATUSES.includes(order.status) && !["cancelled", "completed"].includes(order.status);
+}
+
+// Completion removes alerts from live monitoring, not from the incident history.
+export function activeBoardIncident(order: BoardOrder) {
+  const incident = order.incident;
+  return isMonitoredFreight(order) && incident && !incident.resolved_at && !incident.closed_at ? incident : null;
+}
+
+export function activeMonitoringIncidents<T extends MonitoredIncident>(incidents: readonly T[], orders: readonly MonitoredFreight[]): T[] {
+  const activeIds = new Set(orders.filter(isMonitoredFreight).map(order => order.id));
+  return incidents.filter(incident => activeIds.has(incident.order_id) && !incident.resolved_at && !incident.closed_at);
+}
 
 export function isToday(value?: string | null) {
   if (!value) return false;
@@ -64,7 +82,7 @@ export function progress(order: BoardOrder) {
 }
 
 export function priority(order: BoardOrder) {
-  if (order.incident || order.status === "incident") return 0;
+  if (activeBoardIncident(order) || (isMonitoredFreight(order) && order.status === "incident")) return 0;
   if (isLate(order)) return 1;
   if (PICKUP_STATUSES.includes(order.status) || order.status === "unloading") return 2;
   if (NEAR_STATUSES.includes(order.status)) return 3;
@@ -83,7 +101,7 @@ export function matchesFilter(order: BoardOrder, filter: BoardFilter) {
   if (filter === "near") return NEAR_STATUSES.includes(order.status);
   if (filter === "delivered") return DELIVERED_STATUSES.includes(order.status) && isToday(order.actual_delivery_at ?? order.completed_at);
   if (filter === "late") return isLate(order);
-  return Boolean(order.incident || order.status === "incident");
+  return Boolean(activeBoardIncident(order) || (isMonitoredFreight(order) && order.status === "incident"));
 }
 
 export const INCIDENT_LABEL: Record<string, string> = {

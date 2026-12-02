@@ -1,6 +1,6 @@
 import type { BoardOrder } from "@/lib/operation-board";
 import { newerPosition } from './tracking-sample';
-import { ACTIVE_STATUSES } from "@/lib/operation-board";
+import { activeBoardIncident, isMonitoredFreight, ACTIVE_STATUSES } from "@/lib/operation-board";
 import { deadline, gpsFresh, routeGeometry, type MonitoringSettings } from "@/lib/operation-board-monitor";
 
 export type OperationalFilter = "all" | "transit" | "late" | "incident" | "stale";
@@ -14,7 +14,7 @@ export function trackingPosition(order: { current_lat: number | null; current_ln
   return { current_lat: null, current_lng: null, last_ping_at: null };
 }
 export function operationalState(order: BoardOrder, now: number, settings: MonitoringSettings) {
-  return { late: deadline(order, now, settings).state === "late", incident: Boolean(order.incident) || order.status === "incident", stale: !gpsFresh(order, now, settings) };
+  return { late: deadline(order, now, settings).state === "late", incident: Boolean(activeBoardIncident(order)) || (isMonitoredFreight(order) && order.status === "incident"), stale: !gpsFresh(order, now, settings) };
 }
 export function filterTrackingOrders(orders: BoardOrder[], filter: OperationalFilter, search: string, now: number, settings: MonitoringSettings) {
   const term = search.trim().toLocaleLowerCase("pt-BR");

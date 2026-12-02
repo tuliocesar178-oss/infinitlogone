@@ -13,7 +13,7 @@ import { BoardPerformance } from "@/components/operation-board/board-performance
 import { BoardSettings } from "@/components/operation-board/board-settings";
 import { OrderDrawer } from "@/components/ops/order-drawer";
 import { Button } from "@/components/ui/button";
-import { ACTIVE_STATUSES, DELIVERED_STATUSES, priority } from "@/lib/operation-board";
+import { activeMonitoringIncidents, ACTIVE_STATUSES, DELIVERED_STATUSES, priority } from "@/lib/operation-board";
 import { BOARD_ROLES, ROTATION_SECONDS, deadline, periodBounds, deliveryPlannedAt, scopedOrders, timestamp, within } from "@/lib/operation-board-monitor";
 import { syncBoardAlerts } from "@/lib/operation-board.functions";
 import { STATUS_LABEL } from "@/lib/order-status";
@@ -61,7 +61,7 @@ function OperationBoard(){
  }).sort((a,b)=>s.panel==="schedule" ? (deliveryPlannedAt(a)??Infinity)-(deliveryPlannedAt(b)??Infinity):priority(a)-priority(b));
  const shownIncidents=data.incidents.filter(i=>base.some(o=>o.id===i.order_id)&&(!s.category||i.type===s.category));
  const active=visible.filter(o=>ACTIVE_STATUSES.includes(o.status));
- const critical=data.incidents.filter(i=>!i.resolved_at&&i.priority==="critical");
+ const critical=activeMonitoringIncidents(data.incidents,data.orders).filter(i=>i.priority==="critical");
  const missing=base.filter(o=>!DELIVERED_STATUSES.includes(o.status)&&o.status!=="cancelled"&&deliveryPlannedAt(o)==null).length;
  const periodLabel=`${new Date(bounds[0]).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})} — ${new Date(bounds[1]-1).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})}`;
  const select=(id:string)=>{setSelected(id);setDrawer(false);change({panel:"routes"});};

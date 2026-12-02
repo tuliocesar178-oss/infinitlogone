@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Clock3, MapPin, MessageSquare, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { STATUS_LABEL } from "@/lib/order-status";
-import { INCIDENT_LABEL, progress, type BoardOrder } from "@/lib/operation-board";
+import { activeBoardIncident, INCIDENT_LABEL, progress, type BoardOrder } from "@/lib/operation-board";
 import { cn } from "@/lib/utils";
 import { deadline, DEADLINE_LABELS, type MonitoringSettings } from "@/lib/operation-board-monitor";
 
@@ -12,7 +12,7 @@ export function FreightCard({ order, onSelect, now=Date.now(), settings }: Freig
   const timing=deadline(order,now,settings);
   const pct = progress(order);
   const late = timing.state === "late";
-  const incident = order.incident;
+  const incident = activeBoardIncident(order);
   const total = order.initial_distance_km ?? order.distance_km;
   const remaining = order.distance_to_destination_km;
   const traveled = total != null && remaining != null ? Math.max(0, total - remaining) : null;

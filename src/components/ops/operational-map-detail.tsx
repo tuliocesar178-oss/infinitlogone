@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FreightCard } from "@/components/operation-board/freight-card";
 import { supabase } from "@/integrations/supabase/client";
 import { Crosshair, Navigation, Trash2, X } from "lucide-react";
-import type { BoardOrder } from "@/lib/operation-board";
+import { activeMonitoringIncidents, type BoardOrder } from "@/lib/operation-board";
 import type { MonitoringSettings } from "@/lib/operation-board-monitor";
 
 export interface OperationalMapDetailProps {
@@ -16,7 +16,7 @@ export interface OperationalMapDetailProps {
   onFocus: () => void;
   onFollow: () => void;
   onClose: () => void;
-  incidents: { id: string; order_id: string; type: string; description: string | null; created_at: string; resolved_at: string | null }[];
+  incidents: { id: string; order_id: string; type: string; description: string | null; created_at: string; resolved_at: string | null; closed_at?: string | null }[];
 }
 export function OperationalMapDetail({ order, now, settings, following, onFocus, onFollow, onClose, incidents }: OperationalMapDetailProps) {
   const queryClient = useQueryClient();
@@ -83,7 +83,7 @@ export function OperationalMapDetail({ order, now, settings, following, onFocus,
       <p className="text-muted-foreground">Último GPS: {order.last_ping_at ? new Date(order.last_ping_at).toLocaleString("pt-BR") : "Não recebido"}</p>
       <p className="text-muted-foreground">Posição: {order.current_lat != null && order.current_lng != null ? `${order.current_lat.toFixed(6)}, ${order.current_lng.toFixed(6)}` : "Não disponível"}</p>
     </div>
-    {incidents.filter(i => i.order_id === order.id && !i.resolved_at).map(i => <div key={i.id} className="border-l-2 border-destructive pl-3 text-sm">
+    {activeMonitoringIncidents(incidents, [order]).map(i => <div key={i.id} className="border-l-2 border-destructive pl-3 text-sm">
       <b>{i.type}</b><p>{i.description || "Sem descrição"}</p><p className="text-muted-foreground">{new Date(i.created_at).toLocaleString("pt-BR")}</p>
       <Button asChild variant="link" size="sm"><Link to="/ops/ocorrencias" search={{ incident: i.id }}>Abrir ocorrência</Link></Button>
     </div>)}
