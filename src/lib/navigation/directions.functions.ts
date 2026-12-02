@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { navigationActive, navigationTarget } from './model';
 import { positionSchema as position, geometrySchema as geometry } from './map-route';
+import { trackingSampleSchema } from '@/lib/tracking-sample';
 const route = z.object({ distance: z.number().nonnegative(), duration: z.number().nonnegative(), geometry, legs: z.array(z.object({ steps: z.array(z.object({ distance: z.number(), duration: z.number(), geometry, name: z.string().optional(), maneuver: z.object({ instruction: z.string(), type: z.string(), modifier: z.string().optional(), location: z.array(z.number()) }) })) })) });
 export const getNavigationDirections = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
@@ -26,25 +27,9 @@ export const getNavigationDirections = createServerFn({ method: 'POST' })
 
 export const syncNavigationPosition = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({ orderId: z.string().uuid(), position, accuracy: z.number().nonnegative(), heading: z.number().nullable(), speed: z.number().nullable(), etaMinutes: z.number().finite().nonnegative().nullable().transform(value => value === null ? null : Math.ceil(value)), distanceKm: z.number().nonnegative().nullable(), status: z.string() }).parse(input))
+  .inputValidator(input => trackingSampleSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: order, error } = await context.supabase.from('orders').select('id,status,driver_id').eq('id', data.orderId).eq('driver_id', context.userId).maybeSingle();
-    if (error) throw error;
-    if (!order || !navigationActive(order.status)) throw new Error('Rastreamento não autorizado.');
-    const now = new Date().toISOString();
-    const [lng, lat] = data.position;
-    const results = await Promise.all([
-      context.supabase.from('drivers').update({ current_lat: lat, current_lng: lng, current_accuracy: data.accuracy, current_heading: data.heading, current_speed: data.speed, last_seen_at: now }).eq('user_id', context.userId).select('user_id'),
-      context.supabase.from('order_tracking_points').insert({ order_id: data.orderId, driver_id: context.userId, lat, lng, accuracy: data.accuracy, heading: data.heading, speed: data.speed }),
-      context.supabase.from('orders').update({ current_lat: lat, current_lng: lng, last_ping_at: now, ...(data.status === order.status ? { eta_minutes: data.etaMinutes, distance_to_destination_km: data.distanceKm } : {}) }).eq('id', data.orderId).eq('driver_id', context.userId).eq('status', order.status).select('id'),
-    ]);
-    const names = ['posição do motorista', 'histórico de localização', 'rastreamento do frete'];
-    const failedIndex = results.findIndex(result => result.error);
-    if (failedIndex >= 0) {
-      const problem = results[failedIndex].error;
-      console.error(`Navigation sync ${names[failedIndex]}: ${problem?.code} ${problem?.message}`);
-      throw new Error(`Falha ao salvar ${names[failedIndex]}: ${problem?.message ?? 'Tente novamente.'}`);
-    }
-    if (!results[0].data?.length || !results[2].data?.length) throw new Error('Localização não confirmada: acesso ao motorista ou frete mudou. Atualize a tela.');
-    return { savedAt: now };
+    const result = await context.supabase.rpc('acknowledge_gps_sample', { _sample: data });
+    if (result.error) { console.error('GPS acknowledgement', result.error.code); throw new Error('Não foi possível confirmar a posição. Verifique a conexão e o acesso ao frete.'); }
+    return z.object({ savedAt: z.string(), sampleId: z.string().uuid(), duplicate: z.boolean() }).parse(result.data);
   });

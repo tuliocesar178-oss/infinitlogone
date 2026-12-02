@@ -5,6 +5,9 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { TRACK_KIND, type TrackKind } from "@/lib/tracking-center";
 import { Layers, Maximize2, Crosshair, Route as RouteIcon, Satellite, TrafficCone } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { moveConfirmedMarker } from '@/lib/marker-motion';
+import { animationDuration } from '@/lib/tracking-sample';
+import { renderedGpsDiagnostic } from '@/lib/tracking-diagnostics';
 import { cn } from "@/lib/utils";
 
 const RAW_TOKEN = import.meta.env.VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN as string | undefined;
@@ -22,6 +25,9 @@ export type MapUnit = {
   statusLabel?: string;
   heading?: number | null;
   speedKmh?: number | null;
+  sampleAt?: string | null;
+  sampleId?: string | null;
+  stale?: boolean;
 };
 
 export type MapPin = { lng: number; lat: number; color: string; label: string };
@@ -55,9 +61,10 @@ type MarkerEntry = {
   to: [number, number];
   start: number;
   raf: number | null;
+  captured: number | null;
+  cancelMotion: (() => void) | null;
 };
 
-const ANIM_MS = 900;
 
 export function TrackingMap({
   units,
@@ -154,7 +161,7 @@ export function TrackingMap({
     return () => {
       window.clearTimeout(t);
       ro.disconnect();
-      markers.current.forEach((m) => m.raf && cancelAnimationFrame(m.raf));
+      markers.current.forEach((m) => { m.cancelMotion?.(); if (m.raf) cancelAnimationFrame(m.raf); });
       map.remove();
       mapRef.current = null;
       markers.current.clear();
@@ -319,28 +326,24 @@ export function TrackingMap({
           to: [u.lng, u.lat],
           start: performance.now(),
           raf: null,
+          captured: u.sampleAt ? Date.parse(u.sampleAt) : null,
+          cancelMotion: null,
         };
         markers.current.set(u.id, entry);
+        if (u.sampleId) renderedGpsDiagnostic(u.sampleId);
       } else if (entry.to[0] !== u.lng || entry.to[1] !== u.lat) {
-        // smooth move: never recreate the marker
-        const current = entry.marker.getLngLat();
-        entry.from = [current.lng, current.lat];
+        const captured = u.sampleAt ? Date.parse(u.sampleAt) : Date.now();
+        if (entry.captured !== null && Number.isFinite(captured) && captured <= entry.captured) continue;
+        entry.cancelMotion?.();
+        const duration = animationDuration(entry.captured, captured, u.stale);
         entry.to = [u.lng, u.lat];
-        entry.start = performance.now();
-        if (entry.raf) cancelAnimationFrame(entry.raf);
-        const e = entry;
-        const step = () => {
-          const k = Math.min(1, (performance.now() - e.start) / ANIM_MS);
-          const t = k < 0.5 ? 2 * k * k : -1 + (4 - 2 * k) * k;
-          e.marker.setLngLat([
-            e.from[0] + (e.to[0] - e.from[0]) * t,
-            e.from[1] + (e.to[1] - e.from[1]) * t,
-          ]);
-          e.raf = k < 1 ? requestAnimationFrame(step) : null;
-        };
-        e.raf = requestAnimationFrame(step);
+        entry.cancelMotion = moveConfirmedMarker(entry.marker, entry.to, duration, null,
+          () => { if (u.sampleId) renderedGpsDiagnostic(u.sampleId); });
+        entry.captured = captured;
       }
 
+      if (u.stale) entry.cancelMotion?.();
+      if (entry.to[0] === u.lng && entry.to[1] === u.lat && !entry.cancelMotion && u.sampleId) renderedGpsDiagnostic(u.sampleId);
       const isSel = selectedId === u.id;
       entry.bubble.textContent = u.speedKmh != null
         ? `${u.title} · ${Math.round(u.speedKmh)} km/h`
@@ -372,7 +375,8 @@ export function TrackingMap({
 
     for (const [id, entry] of markers.current.entries()) {
       if (!seen.has(id)) {
-        if (entry.raf) cancelAnimationFrame(entry.raf);
+        entry.cancelMotion?.();
+      if (entry.raf) cancelAnimationFrame(entry.raf);
         entry.marker.remove();
         markers.current.delete(id);
       }

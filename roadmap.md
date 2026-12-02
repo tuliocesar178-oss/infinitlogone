@@ -1,11 +1,14 @@
 # Roadmap
 
 ## Rastreamento ultrafluido em tempo real (02/12)
-- [ ] Auditar captura, transmissão, assinaturas e atualização dos mapas; registrar causas concretas de atraso
-- [ ] Transmitir posições válidas pelo canal privado existente/autorizado, sem polling principal nem conexões duplicadas, mantendo histórico no banco
-- [ ] Suavizar apenas a apresentação do marcador, ignorar posições antigas/fora de ordem e indicar conexão/GPS desatualizado
-- [ ] Exibir dados ao vivo e diagnóstico administrativo de latência com horários de origem, servidor e mapa
-- [ ] Adicionar testes das regras e validar fluxos autenticados; testes físicos Android dependem de aparelho e deslocamento
+- [x] Auditar captura, transmissão, assinaturas e atualização dos mapas; GPS preso à home, snapshots divergentes, regressão temporal e refetch excessivo identificados
+- [x] Captura compartilhada no layout para todos os fretes ativos; fila local AES-GCM e confirmação atômica/idempotente; posições em canais privados por frete (aviso sem dados + leitura RLS curta), sem consulta completa por GPS
+- [x] Interpolação apenas entre amostras confirmadas, relógio/cadência e menor arco; rejeição temporal no servidor e mapas, indicadores de GPS antigo e conexão
+- [x] Dados ao vivo e diagnóstico administrativo com captura/envio/servidor/mapa/animação; relógio do mapa ajustado ao servidor, relógio do dispositivo ainda não compensado
+- [x] 26 testes passaram; duas viagens isoladas, um watcher ativo entre telas, quatro posições offline recuperadas, ACK duplicado e antigo, rejeição de terceiro/métricas/aprovação; mapa administrativo recebeu amostras e exibiu movimento, sem erro de execução; testes removidos
+- [ ] Conferir acompanhamento ponta a ponta no portal com sessão de cliente — sessão própria tem perfil motorista e redireciona; requer sessão de cliente autorizada
+- [ ] Medir GPS e rede por 30 minutos em Android real, inclusive celular básico, tela bloqueada, vários motoristas e latência mediana/P95 — depende de aparelhos e deslocamento; metas não declaradas atingidas
+- [ ] Transmissão direta de coordenadas via WebSocket antes de gravação — protocolo seguro disponível usa Broadcast privado sem dados seguido de leitura curta; otimização direta ainda não implementada
 - [ ] Implementar Fused Location/foreground service no Android — bloqueado: motoristas usam o PWA e o projeto nativo existente não foi localizado pelo usuário
 
 ## Cadastro de fretes em página única (29/11)

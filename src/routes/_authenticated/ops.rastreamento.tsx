@@ -278,13 +278,14 @@ function TrackingCenter() {
     queryKey: ["tracking-points", selected?.id],
     refetchInterval: isFinished ? false : 15000,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("order_tracking_points")
-        .select("lat, lng, speed, created_at")
-        .eq("order_id", selected!.id)
-        .order("created_at", { ascending: true })
-        .limit(2000);
-      return data ?? [];
+      if (!selected) return [];
+      const points = [];
+      for (let offset = 0;; offset += 1000) {
+        const { data, error } = await supabase.from('order_tracking_points').select('lat,lng,speed,created_at').eq('order_id', selected.id).order('created_at', { ascending: true }).order('id').range(offset, offset + 999);
+        if (error) throw error;
+        points.push(...(data ?? [])); if ((data?.length ?? 0) < 1000) break;
+      }
+      return points;
     },
   });
 

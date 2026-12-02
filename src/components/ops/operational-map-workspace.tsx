@@ -9,6 +9,8 @@ import type { MapUnit } from "@/components/ops/tracking-map";
 import { OperationalMapDetail } from "./operational-map-detail";
 import { cn } from "@/lib/utils";
 import { STATUS_LABEL } from "@/lib/order-status";
+import { trackingFresh } from '@/lib/tracking-sample';
+import { GpsDiagnostics } from './gps-diagnostics';
 
 const TrackingMap = lazy(() => import("./tracking-map").then(m => ({ default: m.TrackingMap })));
 const FILTERS: { key: OperationalFilter; label: string }[] = [{ key: "all", label: "Rotas ativas" }, { key: "transit", label: "Em trânsito" }, { key: "late", label: "Atrasadas" }, { key: "incident", label: "Com ocorrência" }, { key: "stale", label: "GPS desatualizado" }];
@@ -34,8 +36,8 @@ export function OperationalMapWorkspace({ orders: scope, selectedId, connection,
   const routes = useMemo(() => trackingRoutes(visible, now, settings), [visible, now, settings]);
   const units: MapUnit[] = visible.flatMap(o => {
     if (o.current_lat == null || o.current_lng == null || !Number.isFinite(o.current_lat) || !Number.isFinite(o.current_lng)) return [];
-    const state = operationalState(o, now, settings);
-    return [{ id: o.id, lat: o.current_lat, lng: o.current_lng, kind: state.incident || state.late ? "incident" : state.stale ? "offline" : "in_transit", title: o.driver?.full_name ?? "Motorista", subtitle: [o.code, o.vehicle?.plate, o.vehicle?.vehicle_type].filter(Boolean).join(" · "), avatarUrl: o.driver?.photo_url, heading: o.tracking_heading, speedKmh: o.tracking_speed_kmh, statusLabel: [state.incident ? "Ocorrência" : state.late ? "Em atraso" : STATUS_LABEL[o.status], state.stale ? "GPS antigo" : ""].filter(Boolean).join(" · ") }];
+    const state = operationalState(o, now, settings); const fresh = trackingFresh(o.last_ping_at, now);
+    return [{ id: o.id, lat: o.current_lat, lng: o.current_lng, sampleAt: o.last_ping_at, sampleId: o.tracking_sample_id, stale: !fresh, kind: state.incident || state.late ? "incident" : !fresh ? "offline" : "in_transit", title: o.driver?.full_name ?? "Motorista", subtitle: [o.code, o.vehicle?.plate, o.vehicle?.vehicle_type].filter(Boolean).join(" · "), avatarUrl: o.driver?.photo_url, heading: fresh ? o.tracking_heading : null, speedKmh: fresh ? o.tracking_speed_kmh : null, statusLabel: [state.incident ? "Ocorrência" : state.late ? "Em atraso" : STATUS_LABEL[o.status], !fresh ? "Posição desatualizada" : !connected ? "Conexão instável" : "Online"].filter(Boolean).join(" · ") }];
   });
   const select = (id: string) => { setSelected(id); setFollowing(false); };
   const options = [
@@ -53,7 +55,7 @@ export function OperationalMapWorkspace({ orders: scope, selectedId, connection,
       {FILTERS.map(f => <Button key={f.key} size="sm" variant={filter === f.key ? "default" : "outline"} onClick={() => setFilter(f.key)} aria-pressed={filter === f.key}>{f.label} · {filterTrackingOrders(scoped, f.key, "", now, settings).length}</Button>)}
     </div>
     <div className="flex flex-wrap gap-2">
-      <input aria-label="Pesquisar rotas" placeholder="Motorista, placa ou frete" value={search} onChange={e => setSearch(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm" />
+      <input aria-label="Pesquisar rotas" placeholder="Motorista, placa ou frete" value={search} onChange={e => setSearch(e.target.value)} className="h-9 min-w-[180px] flex-1 rounded-md border border-input bg-background px-3 text-sm" />
       {options.map(o => <select key={o.label} aria-label={`Filtrar ${o.label.toLowerCase()}`} value={o.value} onChange={e => o.change(e.target.value)} className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm"><option value="">{o.label}: todos</option>{o.rows.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}</select>)}
       <Button size="sm" variant="ghost" onClick={() => { setFilter("all"); setSearch(""); setDriver(""); setClient(""); setWork(""); setStatus(""); setSelected(null); setFollowing(false); }}>Limpar</Button>
     </div>
@@ -66,6 +68,7 @@ export function OperationalMapWorkspace({ orders: scope, selectedId, connection,
       {selectedOrder && <OperationalMapDetail order={selectedOrder} now={now} settings={settings} incidents={data?.incidents ?? []} following={following} onFocus={() => setFocus(v => v + 1)} onFollow={() => { setFollowing(v => !v); setFocus(v => v + 1); }} onClose={() => { setSelected(null); setFollowing(false); }} />}
     </div>
     <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">{visible.map(o => <Button key={o.id} variant={selected === o.id ? "default" : "outline"} size="sm" onClick={() => select(o.id)}>{o.code} · {o.driver?.full_name ?? "Motorista"} · {o.vehicle?.plate ?? "Sem placa"}{o.tracking_speed_kmh != null ? ` · ${Math.round(o.tracking_speed_kmh)} km/h` : ""}</Button>)}{!query.isPending && !visible.length && <p className="py-3 text-sm text-muted-foreground">Nenhuma rota nesta seleção.</p>}</div>
+    {data?.isAdmin && <GpsDiagnostics />}
   </section>;
 }
 function MapLoading() { return <div className="grid h-[430px] place-items-center bg-surface-2 text-muted-foreground">Carregando mapa…</div>; }

@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { getNavigationDirections, syncNavigationPosition } from '@/lib/navigation/directions.functions';
+import { getNavigationDirections } from '@/lib/navigation/directions.functions';
 import { navigationActive, navigationTarget, routeProgress, type NavigationOrder, type NavigationRoute, type Position } from '@/lib/navigation/model';
+import { useDriverTracking } from '@/components/driver/tracking-context';
+import { subscribeGps } from '@/lib/shared-gps';
+import { validGpsTime } from '@/lib/tracking-sample';
 import { validPosition } from '@/lib/navigation/map-route';
 export function useNavigation(order: NavigationOrder) {
   const directions = useServerFn(getNavigationDirections);
-  const sync = useServerFn(syncNavigationPosition);
+  const tracking = useDriverTracking();
+  const metricsRef = useRef(tracking?.metrics); metricsRef.current = tracking?.metrics;
   const [started, setStarted] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
   const [routes, setRoutes] = useState<NavigationRoute[]>([]);
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const syncError = tracking?.error ?? null;
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(true);
   const [gpsLost, setGpsLost] = useState(false);
@@ -19,7 +23,7 @@ export function useNavigation(order: NavigationOrder) {
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [heading, setHeading] = useState<number | null>(null);
   const [lastFixAt, setLastFixAt] = useState<number | null>(null);
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const lastSyncedAt = tracking?.saved[order.id] ?? null;
   const [gpsError, setGpsError] = useState<string | null>(null);
   const fix = useRef<GeolocationPosition | null>(null);
   const lastFetch = useRef(0);
@@ -59,40 +63,26 @@ export function useNavigation(order: NavigationOrder) {
     if (!started || !navigationActive(order.status)) return;
     if (!navigator.geolocation) { setGpsError('Localização não disponível neste dispositivo.'); return; }
     let canceled = false;
-    let lastSync = 0;
-    let syncing = false;
     const updateNetwork = () => { setOnline(navigator.onLine); if (navigator.onLine && Date.now() - lastFetch.current >= 15000) void recalculateRef.current(); };
     updateNetwork();
-    const syncLatest = async () => {
-      const value = fix.current;
-      if (!value || canceled || !navigator.onLine || syncing || Date.now() - lastSync < 3000 || Date.now() - value.timestamp > 30000) return;
-      const pos: Position = [value.coords.longitude, value.coords.latitude];
-      const current = routeRef.current;
-      const metrics = current ? routeProgress(current, pos) : null;
-      syncing = true; lastSync = Date.now();
-      try {
-        const result = await sync({ data: { orderId: order.id, status: order.status, position: pos, accuracy: value.coords.accuracy, heading: value.coords.heading, speed: value.coords.speed == null ? null : value.coords.speed * 3.6, etaMinutes: metrics ? metrics.seconds / 60 : null, distanceKm: metrics ? metrics.remaining / 1000 : null } });
-        if (!canceled) { setSyncError(null); setLastSyncedAt(result.savedAt); }
-      } catch (problem) { if (!canceled) setSyncError(problem instanceof Error ? problem.message : 'Falha ao sincronizar a posição. Tentando novamente.'); }
-      finally { syncing = false; }
-    };
-    const watch = navigator.geolocation.watchPosition(value => {
+    const stopWatching = subscribeGps(value => {
       if (canceled) return;
       const pos: Position = [value.coords.longitude, value.coords.latitude];
-      if (!validPosition(pos) || !Number.isFinite(value.coords.accuracy) || value.coords.accuracy <= 0 || value.coords.accuracy > 100 || Date.now() - value.timestamp > 30000) { setGpsLost(true); setGpsError('GPS sem posição válida ou precisa recente. Aguardando nova localização.'); return; }
+      if (fix.current && value.timestamp <= fix.current.timestamp) return;
+      if (!validPosition(pos) || !Number.isFinite(value.coords.accuracy) || value.coords.accuracy <= 0 || value.coords.accuracy > 100 || !validGpsTime(value.timestamp, Date.now(), fix.current?.timestamp)) { setGpsLost(true); setGpsError('GPS sem posição válida ou precisa recente. Aguardando nova localização.'); return; }
       fix.current = value; setGpsLost(false); setGpsError(null); setLastFixAt(value.timestamp);
       setHeading(value.coords.heading != null && Number.isFinite(value.coords.heading) && value.coords.heading >= 0 && value.coords.heading < 360 && (value.coords.speed ?? 0) > 1 && value.coords.accuracy <= 50 ? value.coords.heading : null);
       setPosition(pos);
       const current = routeRef.current;
       const metrics = current ? routeProgress(current, pos) : null;
       offCount.current = metrics && metrics.offRoute > Math.max(60, value.coords.accuracy * 2) ? offCount.current + 1 : 0;
-      if ((!current && Date.now() - lastFetch.current > 15000) || Date.now() - lastFetch.current > 120000 || (offCount.current >= 2 && Date.now() - lastFetch.current > 15000)) void recalculateRef.current();
-      void syncLatest();
-    }, problem => { if (canceled) return; setGpsLost(true); setGpsError(problem.code === 1 ? 'Permita a localização nas configurações do navegador para navegar.' : 'Sinal GPS indisponível. Aguardando nova posição.'); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
-    const interval = window.setInterval(() => { if (fix.current && Date.now() - fix.current.timestamp > 30000) setGpsLost(true); void syncLatest(); }, 3000);
+      if ((!current && Date.now() - lastFetch.current > 15000) || (offCount.current >= 2 && Date.now() - lastFetch.current > 15000)) void recalculateRef.current();
+      metricsRef.current?.(order.id, metrics ? metrics.seconds / 60 : null, metrics ? metrics.remaining / 1000 : null);
+    }, problem => { if (canceled) return; setGpsLost(true); setGpsError('code' in problem && problem.code === 1 ? 'Permita a localização nas configurações do navegador para navegar.' : 'Sinal GPS indisponível. Aguardando nova posição.'); });
+    const interval = window.setInterval(() => { if (fix.current && Date.now() - fix.current.timestamp > 30000) setGpsLost(true); }, 1000);
     const resume = () => { if (!document.hidden) { updateNetwork(); setGpsLost(!fix.current || Date.now() - fix.current.timestamp > 30000); } };
     window.addEventListener('online', updateNetwork); window.addEventListener('offline', updateNetwork); document.addEventListener('visibilitychange', resume);
-    return () => { canceled = true; navigator.geolocation.clearWatch(watch); window.clearInterval(interval); window.removeEventListener('online', updateNetwork); window.removeEventListener('offline', updateNetwork); document.removeEventListener('visibilitychange', resume); };
+    return () => { canceled = true; stopWatching(); window.clearInterval(interval); window.removeEventListener('online', updateNetwork); window.removeEventListener('offline', updateNetwork); document.removeEventListener('visibilitychange', resume); };
   }, [started, targetKey, order.status]);
   useEffect(() => {
     if (!voice || !started || !online || gpsLost || !progress || !voiceSupported) return;

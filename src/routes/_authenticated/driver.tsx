@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { areaGateTarget, requireRoles } from "@/lib/roles";
 import { DriverShell } from "@/components/driver/shell";
+import { DriverTrackingProvider } from '@/components/driver/tracking-provider';
 
 export const Route = createFileRoute("/_authenticated/driver")({
   beforeLoad: async ({ context }) => {
@@ -20,9 +21,11 @@ export const Route = createFileRoute("/_authenticated/driver")({
 });
 
 function DriverLayout() {
+  const { user } = Route.useRouteContext();
+  if (!user) return null;
   return (
-    <DriverShell>
+    <DriverTrackingProvider userId={user.id}><DriverShell>
       <Outlet />
-    </DriverShell>
+    </DriverShell></DriverTrackingProvider>
   );
 }

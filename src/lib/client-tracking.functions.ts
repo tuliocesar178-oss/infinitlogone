@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { getClientIdentityIds } from './client-identity.functions';
+import { trackingPosition } from './operational-tracking';
 import { CLIENT_HISTORY_FILTER } from './client-history';
 
 const ORDER_COLUMNS = [
@@ -10,7 +11,7 @@ const ORDER_COLUMNS = [
   "origin_city", "destination_city", "origin_lat", "origin_lng",
   "destination_lat", "destination_lng", "current_lat", "current_lng",
   "distance_to_destination_km", "eta_minutes", "delivery_window_end",
-  "last_ping_at", "created_at", "updated_at",
+  "last_ping_at", "created_at", "updated_at", "route_geometry",
 ].join(",");
 
 export const getClientTrackingOrders = createServerFn({ method: "GET" })
@@ -44,7 +45,7 @@ export const getClientTrackingOrders = createServerFn({ method: "GET" })
       driverIds.length
         ? supabaseAdmin
             .from("drivers")
-            .select("user_id, status, availability, license_category, photo_url")
+            .select("user_id, status, availability, license_category, photo_url, current_lat, current_lng, last_seen_at, current_speed, current_heading, current_accuracy")
             .in("user_id", driverIds)
         : Promise.resolve({ data: [], error: null }),
       vehicleIds.length
@@ -93,8 +94,13 @@ export const getClientTrackingOrders = createServerFn({ method: "GET" })
     return orders.map((order) => {
       const profile = order.driver_id ? profiles.get(order.driver_id) : undefined;
       const driver = order.driver_id ? drivers.get(order.driver_id) : undefined;
+      const pos = ['delivered', 'finalized', 'completed', 'cancelled'].includes(order.status) ? { current_lat: order.current_lat, current_lng: order.current_lng, last_ping_at: order.last_ping_at } : trackingPosition(order, driver);
+      const sameSample = driver?.last_seen_at === pos.last_ping_at;
       return {
-        ...order,
+        ...order, ...pos,
+        tracking_speed_kmh: sameSample ? driver?.current_speed ?? null : null,
+        tracking_heading: sameSample ? driver?.current_heading ?? null : null,
+        tracking_accuracy: sameSample ? driver?.current_accuracy ?? null : null,
         evidence_summary: evidenceByOrder.get(order.id) ?? { photos: 0, documents: 0 },
         driver: order.driver_id
           ? {

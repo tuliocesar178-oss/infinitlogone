@@ -8,6 +8,9 @@ import {
   MONITOR,
 } from "@/lib/geofence";
 import { haversineKm } from "@/lib/geo";
+import { useDriverTracking } from '@/components/driver/tracking-context';
+import { subscribeGps } from '@/lib/shared-gps';
+import { validGpsTime } from '@/lib/tracking-sample';
 import { STATUS_LABEL } from "@/lib/order-status";
 
 export type LiveTelemetry = {
@@ -58,6 +61,9 @@ export function useBackgroundTracking(
   order: TrackedOrder | null | undefined,
   userId: string | undefined,
 ): LiveTelemetry | null {
+  const tracking = useDriverTracking();
+  const submitRef = useRef(tracking?.submit); submitRef.current = tracking?.submit;
+  const orderRef = useRef(order); orderRef.current = order;
   const [live, setLive] = useState<LiveTelemetry | null>(null);
   const statusRef = useRef<string | undefined>(order?.status);
   const transitioningRef = useRef(false);
@@ -77,6 +83,7 @@ export function useBackgroundTracking(
 
   useEffect(() => {
     if (!active || !order || !userId) return;
+    const trackedOrder = order; const driverId = userId;
     idleSinceRef.current = null;
     idleAlertedRef.current = false;
     speedAlertedRef.current = false;
@@ -87,9 +94,9 @@ export function useBackgroundTracking(
 
     async function logEvent(type: string, payload: Record<string, unknown>) {
       await supabase.from("order_events").insert({
-        order_id: order!.id,
+        order_id: trackedOrder.id,
         event_type: type,
-        actor_id: userId!,
+        actor_id: driverId,
         payload: payload as never,
       } as never);
     }
@@ -102,7 +109,7 @@ export function useBackgroundTracking(
         const { error } = await supabase
           .from("orders")
           .update({ status: to as never, updated_at: new Date().toISOString() })
-          .eq("id", order!.id);
+          .eq("id", trackedOrder.id);
         if (error) throw error;
         statusRef.current = to;
         await logEvent("geofence_transition", {
@@ -118,7 +125,7 @@ export function useBackgroundTracking(
       }
     }
 
-    const watchId = navigator.geolocation.watchPosition(
+    const stopWatching = subscribeGps(
       async (pos) => {
         const { latitude: lat, longitude: lng, speed, heading, accuracy, altitude } = pos.coords;
         const now = Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now();
@@ -135,6 +142,7 @@ export function useBackgroundTracking(
         }
 
         const previousFix = lastValidFixRef.current;
+        if (!validGpsTime(now, Date.now(), previousFix?.at)) return;
         let measuredSpeed =
           speed != null && Number.isFinite(speed) && speed >= 0 ? speed * 3.6 : null;
         if (measuredSpeed == null && previousFix) {
@@ -163,7 +171,7 @@ export function useBackgroundTracking(
         gpsLostAlertedRef.current = false;
 
         const status = statusRef.current ?? order.status;
-        const target = navTarget(status, order);
+        const target = navTarget(status, orderRef.current ?? trackedOrder);
         const dist = distanceToTargetKm({ lat, lng }, target);
         const capturedAt = new Date(now).toISOString();
 
@@ -182,52 +190,20 @@ export function useBackgroundTracking(
         const movedSincePersist = lastPersisted
           ? haversineKm(lastPersisted, { lat, lng })
           : Number.POSITIVE_INFINITY;
-        const stopped = speedKmh != null && speedKmh < MONITOR.idleSpeedKmh && movedSincePersist < 0.02;
-        const shouldPersist =
-          !lastPersisted ||
-          (stopped
-            ? Date.now() - lastPersisted.at >= 15_000
-            : Date.now() - lastPersisted.at >= 3_000 || movedSincePersist >= 0.035);
-
-        if (shouldPersist) {
+        const shouldPersist = !lastPersisted ||
+          (Date.now() - lastPersisted.at >= 1000 && movedSincePersist * 1000 >= Math.max(2, accuracy * .25));
+        if (shouldPersist && submitRef.current) {
+          // Reserve this sample before async storage; concurrent callbacks cannot resend it.
+          lastPersistedRef.current = { lat, lng, at: Date.now() };
           try {
-            const { error: driverError } = await supabase
-              .from("drivers")
-              .update({
-                current_lat: lat,
-                current_lng: lng,
-                current_speed: speedKmh,
-                current_heading: validHeading,
-                current_accuracy: accuracy,
-                current_altitude: altitude,
-                last_seen_at: capturedAt,
-              } as never)
-              .eq("user_id", userId);
-            if (driverError) throw driverError;
-
-            const { error: pointError } = await supabase.from("order_tracking_points").insert({
-              order_id: order.id,
-              driver_id: userId,
-              lat,
-              lng,
-              speed: speedKmh,
-              heading: validHeading,
-              accuracy,
-              altitude,
-              created_at: capturedAt,
-            });
-            if (pointError) throw pointError;
-
-            if (dist != null) {
-              const { error } = await supabase
-                .from("orders")
-                .update({ distance_to_destination_km: dist } as never)
-                .eq("id", order.id);
-              if (error) throw error;
-            }
-            lastPersistedRef.current = { lat, lng, at: Date.now() };
-          } catch (err) {
-            console.error("[Tracking] erro ao enviar posição:", err);
+            await submitRef.current({ sampleId: crypto.randomUUID(), orderId: trackedOrder.id,
+              position: [lng, lat], capturedAt, sentAt: new Date().toISOString(),
+              accuracy, heading: validHeading, speed: speedKmh,
+              altitude: altitude != null && Number.isFinite(altitude) ? altitude : null,
+              distanceKm: null, etaMinutes: null, status });
+          } catch {
+            lastPersistedRef.current = null;
+            // The transport exposes errors; never report an unacknowledged fix as synced.
           }
         }
 
@@ -261,23 +237,22 @@ export function useBackgroundTracking(
         console.error("[Tracking] Geolocation error:", err);
         setLive((previous) => (previous ? { ...previous, gpsLost: true } : previous));
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000 },
     );
 
     // O GPS avisa cada nova leitura; este relógio só atualiza o aviso de sinal perdido.
     const gpsCheck = window.setInterval(async () => {
       const secs = (Date.now() - lastFixRef.current) / 1000;
-      if (secs > MONITOR.gpsLostSeconds) {
+      if (secs > 30) {
         setLive((p) => (p ? { ...p, gpsLost: true } : p));
         if (!gpsLostAlertedRef.current) {
           gpsLostAlertedRef.current = true;
           await logEvent("gps_lost", { seconds_without_fix: Math.round(secs) });
         }
       }
-    }, 10000);
+    }, 1000);
 
     return () => {
-      navigator.geolocation.clearWatch(watchId);
+      stopWatching();
       window.clearInterval(gpsCheck);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

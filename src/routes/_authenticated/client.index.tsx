@@ -19,6 +19,10 @@ import {
   type ClientTrackingOrder,
 } from "@/lib/client-tracking";
 import { clientStatusLabel } from "@/lib/order-status";
+import { usePrivateTripGps } from '@/hooks/use-private-trip-gps';
+import { newerPosition, trackingFresh } from '@/lib/tracking-sample';
+import { routeGeometry } from '@/lib/operation-board-monitor';
+import { cn } from '@/lib/utils';
 import { isClientHistoryOrder } from "@/lib/client-history";
 
 export const Route = createFileRoute("/_authenticated/client/")({
@@ -37,6 +41,8 @@ export const Route = createFileRoute("/_authenticated/client/")({
 });
 
 function ClientTrackingHome() {
+  const [connected, setConnected] = useState(false);
+  const [now, setNow] = useState(0);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const fetchOrders = useServerFn(getClientTrackingOrders);
@@ -55,37 +61,26 @@ function ClientTrackingHome() {
     refetchInterval: 60_000,
   });
 
+  const gpsConnected = usePrivateTripGps(orders.filter(o => !CLOSED_STATUSES.includes(o.status) && o.driver_id).map(o => o.id), point => {
+    if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return;
+    setLivePoints(previous => newerPosition(point.created_at, previous[point.order_id]?.created_at) ? {
+      ...previous, [point.order_id]: { lat: point.lat, lng: point.lng, speed: point.speed, heading: point.heading, accuracy: point.accuracy, created_at: point.created_at },
+    } : previous);
+  });
+
   useEffect(() => {
-    const refresh = () => void queryClient.invalidateQueries({ queryKey });
+    setNow(Date.now());
+    const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    let timer: number | undefined;
+    const refresh = () => { if (timer) return; timer = window.setTimeout(() => { timer = undefined; void queryClient.invalidateQueries({ queryKey }); }, 500); };
     const channel = supabase
-      .channel("client-tracking-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, refresh)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_tracking_points" }, (payload) => {
-        const point = payload.new as {
-          order_id: string;
-          lat: number;
-          lng: number;
-          speed: number | null;
-          heading: number | null;
-          accuracy: number | null;
-          created_at: string;
-        };
-        const authorizedOrders = queryClient.getQueryData<ClientTrackingOrder[]>(queryKey) ?? [];
-        if (!authorizedOrders.some((order) => order.id === point.order_id)) return;
-        setLivePoints((previous) => ({
-          ...previous,
-          [point.order_id]: {
-            lat: point.lat,
-            lng: point.lng,
-            speed: point.speed,
-            heading: point.heading,
-            accuracy: point.accuracy,
-            created_at: point.created_at,
-          },
-        }));
+      .channel(`client-tracking-live-${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, payload => {
+        const current = queryClient.getQueryData<ClientTrackingOrder[]>(queryKey)?.find(o => o.id === payload.new['id']);
+        if (!current || ['status', 'driver_id', 'vehicle_id', 'deleted_at', 'delivery_window_end'].some(key => payload.new[key] !== (current as unknown as Record<string, unknown>)[key])) refresh();
       })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+      .subscribe(status => { setConnected(status === "SUBSCRIBED"); if (status === "SUBSCRIBED") refresh(); });
+    return () => { clearInterval(clock); if (timer) clearTimeout(timer); void supabase.removeChannel(channel); };
   }, [queryClient]);
 
   const activeOrders = useMemo(
@@ -146,7 +141,7 @@ function ClientTrackingHome() {
         </aside>
 
         <main className="min-w-0 space-y-6">
-          {selectedOrder ? <SelectedTracking order={selectedOrder} live={livePoints[selectedOrder.id] ?? null} /> : <NoSelection />}
+          {selectedOrder ? <SelectedTracking order={selectedOrder} live={livePoints[selectedOrder.id] ?? null} connected={connected && gpsConnected} now={now} /> : <NoSelection />}
         </main>
       </div>
     </AppShell>
@@ -192,12 +187,19 @@ function ActiveOrderButton({ order, selected, onSelect }: { order: ClientTrackin
 
 function SelectedTracking({
   order,
-  live,
+  live, connected, now,
 }: {
   order: ClientTrackingOrder;
+  connected: boolean; now: number;
   live: { lat: number; lng: number; speed: number | null; heading: number | null; accuracy: number | null; created_at: string } | null;
 }) {
-  const eta = order.eta_minutes != null ? `~${order.eta_minutes} min` : order.delivery_window_end
+  const sample = live && newerPosition(live.created_at, order.last_ping_at) ? live : null;
+  const capturedAt = sample?.created_at ?? order.last_ping_at;
+  const fresh = trackingFresh(capturedAt, now);
+  const speed = fresh ? sample?.speed ?? order.tracking_speed_kmh : null;
+  const heading = fresh ? sample?.heading ?? order.tracking_heading : null;
+  const accuracy = sample?.accuracy ?? order.tracking_accuracy;
+  const eta = fresh && order.eta_minutes != null ? `~${order.eta_minutes} min` : order.delivery_window_end
     ? format(new Date(order.delivery_window_end), "HH:mm 'de' dd/MM", { locale: ptBR })
     : "Sob consulta";
 
@@ -208,7 +210,7 @@ function SelectedTracking({
         <Metric label="Previsão" value={eta} />
         <Metric label="Distância restante" value={order.distance_to_destination_km != null ? `${order.distance_to_destination_km.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km` : "Sob consulta"} />
         <Metric label="Motorista" value={order.driver?.name ?? "Aguardando definição"} />
-        <Metric label="Velocidade" value={live?.speed != null ? `${Math.round(live.speed)} km/h` : "Indisponível"} />
+        <Metric label="Velocidade" value={speed != null ? `${Math.round(speed)} km/h` : "Indisponível"} />
       </section>
 
       <section className="relative h-[360px] overflow-hidden rounded-lg border bg-secondary sm:h-[500px]" aria-label="Mapa do rastreamento">
@@ -216,16 +218,18 @@ function SelectedTracking({
           className="h-full w-full"
           origin={point(order.origin_lat, order.origin_lng)}
           destination={point(order.destination_lat, order.destination_lng)}
-          driver={point(live?.lat ?? order.current_lat, live?.lng ?? order.current_lng)}
+          driver={point(sample?.lat ?? order.current_lat, sample?.lng ?? order.current_lng)}
+          driverAt={capturedAt} driverId={order.id} driverStale={!fresh}
+          routeGeoJSON={routeGeometry(order.route_geometry)}
           driverLabel={order.driver?.name}
           vehicleLabel={order.vehicle ? `${vehicleName(order.vehicle)} · ${order.vehicle.plate}` : null}
-          driverHeading={live?.heading}
+          driverHeading={heading}
           interactive
         />
         <div className="absolute bottom-4 left-4 rounded-lg border bg-background/95 px-3 py-2 shadow-lg backdrop-blur">
           <p className="text-[10px] font-bold uppercase text-muted-foreground">Última atualização</p>
-          <p className="mt-1 flex items-center gap-2 text-xs font-semibold"><span className={`h-2 w-2 rounded-full ${live ? "bg-success" : "bg-warning"}`} />{relativeUpdate(live?.created_at ?? order.last_ping_at ?? order.updated_at)}</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Precisão GPS: {live?.accuracy != null ? `±${Math.round(live.accuracy)} m` : "indisponível"}</p>
+          <p className="mt-1 flex items-center gap-2 text-xs font-semibold"><span className={cn("h-2 w-2 rounded-full", fresh && connected ? "bg-success" : "bg-warning")} />{!capturedAt ? "Sem sinal GPS" : !fresh ? "Posição desatualizada" : !connected ? "Conexão instável" : "Online"} · {relativeUpdate(capturedAt)}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Precisão GPS: {accuracy != null ? `±${Math.round(accuracy)} m` : "indisponível"}</p>
         </div>
       </section>
 

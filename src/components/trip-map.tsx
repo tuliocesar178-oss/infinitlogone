@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { moveConfirmedMarker } from '@/lib/marker-motion';
+import { animationDuration } from '@/lib/tracking-sample';
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 
@@ -11,14 +13,24 @@ export type TripMapProps = {
   driver?: { lat: number; lng: number } | null;
   destination?: { lat: number; lng: number } | null;
   origin?: { lat: number; lng: number } | null;
-  routeGeoJSON?: { type: "LineString"; coordinates: [number, number][] } | null;
+  routeGeoJSON?: GeoJSON.LineString | null;
   className?: string;
   interactive?: boolean;
   driverLabel?: string | null;
   vehicleLabel?: string | null;
   driverHeading?: number | null;
+  driverAt?: string | null;
+  driverId?: string | null;
+  driverStale?: boolean;
 };
 
+function resolveRouteColor(): string {
+  const element = document.createElement('span'); element.className = 'text-brand'; document.body.append(element);
+  const canvas = document.createElement('canvas'); const context = canvas.getContext('2d');
+  if (!context) { element.remove(); throw new Error('Cor do mapa indisponível.'); }
+  context.fillStyle = getComputedStyle(element).color; element.remove(); context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data; return `rgb(${r}, ${g}, ${b})`;
+}
 export function TripMap({
   driver,
   destination,
@@ -28,14 +40,16 @@ export function TripMap({
   interactive = true,
   driverLabel,
   vehicleLabel,
-  driverHeading,
+  driverHeading, driverAt, driverId, driverStale,
 }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const driverMarker = useRef<mapboxgl.Marker | null>(null);
   const destMarker = useRef<mapboxgl.Marker | null>(null);
   const originMarker = useRef<mapboxgl.Marker | null>(null);
-  const driverAnimation = useRef<number | null>(null);
+  const cancelMotion = useRef<(() => void) | null>(null);
+  const previousCapture = useRef<number | null>(null);
+  const previousId = useRef(driverId);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -56,7 +70,7 @@ export function TripMap({
     mapRef.current = map;
     map.on("load", () => setReady(true));
     return () => {
-      if (driverAnimation.current) cancelAnimationFrame(driverAnimation.current);
+      cancelMotion.current?.();
       map.remove();
       mapRef.current = null;
     };
@@ -69,7 +83,7 @@ export function TripMap({
     if (!map || !ready) return;
     if (destination) {
       if (!destMarker.current) {
-        destMarker.current = new mapboxgl.Marker({ color: "#0d1b4a" })
+        destMarker.current = new mapboxgl.Marker({ element: Object.assign(document.createElement("div"), { className: "h-5 w-5 rounded-full border-2 border-background bg-destructive" }) })
           .setLngLat([destination.lng, destination.lat])
           .addTo(map);
       } else destMarker.current.setLngLat([destination.lng, destination.lat]);
@@ -77,8 +91,7 @@ export function TripMap({
     if (origin) {
       if (!originMarker.current) {
         const el = document.createElement("div");
-        el.style.cssText =
-          "width:14px;height:14px;border-radius:50%;background:#94a3b8;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.3)";
+        el.className = "h-4 w-4 rounded-full border-2 border-background bg-muted-foreground shadow-sm";
         originMarker.current = new mapboxgl.Marker({ element: el })
           .setLngLat([origin.lng, origin.lat])
           .addTo(map);
@@ -88,32 +101,27 @@ export function TripMap({
       if (!driverMarker.current) {
         const el = document.createElement("div");
         el.textContent = "🚚";
-        el.style.cssText =
-          "font-size:24px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));transition:transform 300ms ease";
+        el.className = "text-2xl drop-shadow-sm";
         const popupText = [driverLabel, vehicleLabel].filter(Boolean).join(" · ");
         driverMarker.current = new mapboxgl.Marker({ element: el, anchor: "center", rotationAlignment: "map", rotation: driverHeading ?? 0 })
           .setLngLat([driver.lng, driver.lat])
           .setPopup(popupText ? new mapboxgl.Popup({ offset: 18 }).setText(popupText) : new mapboxgl.Popup().setText("Veículo em rota"))
           .addTo(map);
+        previousCapture.current = driverAt ? Date.parse(driverAt) : Date.now();
+        previousId.current = driverId;
       } else {
         const marker = driverMarker.current;
-        const from = marker.getLngLat();
-        const startedAt = performance.now();
-        const to: [number, number] = [driver.lng, driver.lat];
-        if (driverAnimation.current) cancelAnimationFrame(driverAnimation.current);
-        const move = (now: number) => {
-          const progress = Math.min(1, (now - startedAt) / 800);
-          marker.setLngLat([
-            from.lng + (to[0] - from.lng) * progress,
-            from.lat + (to[1] - from.lat) * progress,
-          ]);
-          driverAnimation.current = progress < 1 ? requestAnimationFrame(move) : null;
-        };
-        driverAnimation.current = requestAnimationFrame(move);
-        if (driverHeading != null && Number.isFinite(driverHeading)) marker.setRotation(driverHeading);
+        const captured = driverAt ? Date.parse(driverAt) : Date.now();
+        const changed = previousId.current !== driverId;
+        if (changed || previousCapture.current === null || captured > previousCapture.current) {
+          cancelMotion.current?.();
+          cancelMotion.current = moveConfirmedMarker(marker, [driver.lng, driver.lat], changed ? 0 : animationDuration(previousCapture.current, captured, driverStale), driverHeading ?? null);
+          previousCapture.current = captured; previousId.current = driverId;
+        }
+
       }
     }
-  }, [driver, destination, origin, ready, driverLabel, vehicleLabel, driverHeading]);
+  }, [driver?.lat, driver?.lng, destination?.lat, destination?.lng, origin?.lat, origin?.lng, ready, driverLabel, vehicleLabel, driverHeading, driverAt, driverId, driverStale]);
 
   // fit bounds
   useEffect(() => {
@@ -142,23 +150,23 @@ export function TripMap({
         properties: {},
         geometry: routeGeoJSON,
       };
-      if (src) src.setData(data as any);
+      if (src) src.setData(data);
       else {
-        map.addSource("route", { type: "geojson", data: data as any });
+        map.addSource("route", { type: "geojson", data: data });
         map.addLayer({
           id: "route",
           type: "line",
           source: "route",
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
-            "line-color": "#3b82f6",
+            "line-color": resolveRouteColor(),
             "line-width": 5,
             "line-opacity": 0.85,
           },
         });
       }
     } else if (src) {
-      src.setData({ type: "FeatureCollection", features: [] } as any);
+      src.setData({ type: "FeatureCollection", features: [] });
     }
   }, [routeGeoJSON, ready]);
 

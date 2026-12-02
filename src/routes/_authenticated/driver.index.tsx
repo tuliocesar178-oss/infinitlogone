@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ActiveOrderPanel, OfferCard, type Order } from "@/components/driver/panels";
 import { Truck, ChevronRight, Package, CircleDollarSign } from "lucide-react";
 import { brl } from "@/lib/pf";
-import { useBackgroundTracking } from "@/hooks/use-background-tracking";
+import { useDriverTracking } from '@/components/driver/tracking-context';
 import { OnlineControl } from '@/components/driver/online-control';
 
 export const Route = createFileRoute("/_authenticated/driver/")({
@@ -137,7 +137,8 @@ function DriverHome() {
   const offers = offersQ.data ?? [];
 
   // Rastreamento automático + automação por geofencing
-  const live = useBackgroundTracking(active as never, userId);
+  const tracking = useDriverTracking();
+  const live = active ? tracking?.live[active.id] ?? null : null;
 
 
   return (

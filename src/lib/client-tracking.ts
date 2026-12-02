@@ -36,6 +36,10 @@ export interface ClientTrackingOrder {
   origin_lng: number | null;
   destination_lat: number | null;
   destination_lng: number | null;
+  route_geometry?: string | null;
+  tracking_speed_kmh?: number | null;
+  tracking_heading?: number | null;
+  tracking_accuracy?: number | null;
   current_lat: number | null;
   current_lng: number | null;
   distance_to_destination_km: number | null;

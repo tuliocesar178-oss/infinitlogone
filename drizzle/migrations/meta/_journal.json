@@ -211,6 +211,34 @@
       "when": 1794941898018,
       "tag": "0029_private_chat_audio",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796171188820,
+      "tag": "0030_atomic_gps_sample_acknowledgements",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796171733218,
+      "tag": "0031_branch_registration_guards_by_record_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796171800625,
+      "tag": "0032_private_trip_gps_doorbells",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796171926123,
+      "tag": "0033_validate_gps_metrics_at_database_boundary",
+      "breakpoints": true
     }
   ]
 }

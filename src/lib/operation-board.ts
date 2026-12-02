@@ -10,6 +10,7 @@ export type BoardOrder = Database["public"]["Tables"]["orders"]["Row"] & {
   tracking_heading?: number | null;
   tracking_speed_kmh?: number | null;
   tracking_accuracy?: number | null;
+  tracking_sample_id?: string | null;
 };
 
 export type BoardFilter = "live" | "all" | "awaiting" | "pickup" | "transit" | "near" | "delivered" | "late" | "incident";

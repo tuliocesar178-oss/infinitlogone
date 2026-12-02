@@ -3,12 +3,16 @@ import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import type { NavigationRoute, Position } from '@/lib/navigation/model';
 import { drawNavigationRoute, ROUTE_SOURCE, ROUTE_LINE, ROUTE_CASING, ROUTE_COMPLETED_LINE, validPosition } from '@/lib/navigation/map-route';
+import { moveConfirmedMarker } from '@/lib/marker-motion';
+import { animationDuration } from '@/lib/tracking-sample';
 
 export interface NavigationMapProps {
   route: NavigationRoute | null;
   position: Position | null;
   target: Position | null;
   heading: number | null;
+  capturedAt?: number | null;
+  stale?: boolean;
   follow: boolean;
   centerRequest: number;
   /** Incremented to show the whole remaining route. */
@@ -37,7 +41,8 @@ export default function NavigationMap(props: NavigationMapProps) {
   const fitted = useRef<NavigationRoute | null>(null);
   const driverRef = useRef<mapboxgl.Marker | null>(null);
   const targetRef = useRef<mapboxgl.Marker | null>(null);
-  const animation = useRef<number | null>(null);
+  const cancelMotion = useRef<(() => void) | null>(null);
+  const previousCapture = useRef<number | null>(null);
   const lastCenter = useRef(0);
   const lastOverview = useRef(0);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -63,16 +68,11 @@ export default function NavigationMap(props: NavigationMapProps) {
   function moveTruck(to: Position, heading: number | null) {
     const marker = driverRef.current;
     if (!marker) return;
-    if (heading !== null) marker.setRotation(heading);
-    const from = marker.getLngLat();
-    if (animation.current) cancelAnimationFrame(animation.current);
-    const start = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / 800);
-      marker.setLngLat([from.lng + (to[0] - from.lng) * t, from.lat + (to[1] - from.lat) * t]);
-      animation.current = t < 1 ? requestAnimationFrame(step) : null;
-    };
-    animation.current = requestAnimationFrame(step);
+    const captured = latest.current.capturedAt ?? Date.now();
+    if (previousCapture.current !== null && captured <= previousCapture.current) return;
+    cancelMotion.current?.();
+    cancelMotion.current = moveConfirmedMarker(marker, to, animationDuration(previousCapture.current, captured, latest.current.stale), heading);
+    previousCapture.current = captured;
   }
   function overview(map: mapboxgl.Map, route: NavigationRoute, position: Position | null) {
     const bounds = new mapboxgl.LngLatBounds();
@@ -140,13 +140,13 @@ export default function NavigationMap(props: NavigationMapProps) {
     if (zoomCorner) zoomCorner.style.top = '38%';
     return () => {
       observer.disconnect();
-      if (animation.current) cancelAnimationFrame(animation.current);
+      cancelMotion.current?.();
       map.off('load', redraw); map.off('style.load', redraw); map.off('idle', restore); map.off('error', failure);
       map.off('dragstart', manual); map.off('zoomstart', manual); map.off('rotatestart', manual); map.off('pitchstart', manual);
       driverRef.current?.remove(); targetRef.current?.remove(); driverRef.current = null; targetRef.current = null;
       map.remove(); mapRef.current = null;
     };
   }, []);
-  useEffect(() => { updateRef.current(); }, [props.position, props.target, props.heading, props.follow, props.centerRequest, props.overviewRequest, props.route]);
+  useEffect(() => { if (props.stale) cancelMotion.current?.(); updateRef.current(); }, [props.position?.[0], props.position?.[1], props.target?.[0], props.target?.[1], props.heading, props.capturedAt, props.stale, props.follow, props.centerRequest, props.overviewRequest, props.route]);
   return <div className="absolute inset-0" aria-label="Mapa de navegação Mapbox"><span ref={colors} className="hidden text-brand bg-background" /><span ref={completedColor} className="hidden text-muted-foreground" /><div ref={container} className="h-full w-full" />{mapError && <div role="alert" className="absolute inset-x-3 top-1/3 z-20 rounded-lg bg-background/95 p-3 text-sm text-destructive">{mapError}</div>}</div>;
 }

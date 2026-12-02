@@ -50,14 +50,14 @@ export function NavigationView({ order }: NavigationViewProps) {
     {nav.started && !nav.position && !nav.gpsError && <p role="status" className="text-sm text-muted-foreground">Aguardando sinal do GPS…</p>}
     {nav.gpsError && <p role="alert" className="text-sm text-destructive">{nav.gpsError}</p>}
     {nav.gpsLost && !nav.gpsError && <p role="alert" className="text-sm text-destructive">GPS sem posição recente. Aguardando nova localização.</p>}
-    {!nav.online && <p role="alert" className="text-sm text-destructive">Sem conexão. A última rota permanece disponível; envio da posição pausado.</p>}
+    {!nav.online && <p role="alert" className="text-sm text-destructive">Sem conexão. A última rota permanece disponível; posições ficam guardadas para envio ao reconectar.</p>}
     {nav.error && <p role="alert" className="break-words text-sm text-destructive">{nav.error}</p>}
     {nav.syncError && <p role="alert" className="break-words text-sm text-destructive">{nav.syncError}</p>}
     {nav.busy && <p role="status" className="text-sm text-muted-foreground">Calculando rota rodoviária…</p>}
   </>;
   const startStop = nav.started ? <Button onClick={nav.stop}><Square />Encerrar</Button> : <Button disabled={!canStart} onClick={nav.start}><Navigation />Iniciar navegação</Button>;
   return <main className="fixed inset-0 z-50 overflow-hidden bg-background" aria-label="Navegação do frete">
-    <ClientOnly fallback={mapFallback}><Suspense fallback={mapFallback}><NavigationMap route={nav.route} position={nav.position} target={target} heading={nav.heading} follow={follow && nav.started && !nav.gpsLost} centerRequest={centerRequest} overviewRequest={overviewRequest} onUserMove={() => setFollow(false)} /></Suspense></ClientOnly>
+    <ClientOnly fallback={mapFallback}><Suspense fallback={mapFallback}><NavigationMap route={nav.route} position={nav.position} capturedAt={nav.lastFixAt} stale={nav.gpsLost} target={target} heading={nav.heading} follow={follow && nav.started && !nav.gpsLost} centerRequest={centerRequest} overviewRequest={overviewRequest} onUserMove={() => setFollow(false)} /></Suspense></ClientOnly>
     <section data-navigation-top className="absolute inset-x-3 z-10 mx-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 p-3 shadow-lg" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
       <Button asChild size="icon" variant="ghost"><Link to="/driver/fretes" aria-label="Voltar aos fretes"><ArrowLeft /></Link></Button>
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true"><Turn className="h-6 w-6" /></span>
