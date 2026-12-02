@@ -5,7 +5,8 @@
 - [ ] Transmitir posições válidas pelo canal privado existente/autorizado, sem polling principal nem conexões duplicadas, mantendo histórico no banco
 - [ ] Suavizar apenas a apresentação do marcador, ignorar posições antigas/fora de ordem e indicar conexão/GPS desatualizado
 - [ ] Exibir dados ao vivo e diagnóstico administrativo de latência com horários de origem, servidor e mapa
-- [ ] Adicionar testes das regras e validar fluxos autenticados; testes físicos Android dependem de aparelho, deslocamento e projeto nativo disponível
+- [ ] Adicionar testes das regras e validar fluxos autenticados; testes físicos Android dependem de aparelho e deslocamento
+- [ ] Implementar Fused Location/foreground service no Android — bloqueado: motoristas usam o PWA e o projeto nativo existente não foi localizado pelo usuário
 
 ## Cadastro de fretes em página única (29/11)
 - [x] Reorganizar cliente, obra, endereços, agendamento, carga, veículos, carrocerias, ANTT, documentos e distribuição na página existente
