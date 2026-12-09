@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { ArrowRight, Plus, Search, Trash2, Truck, MessageSquare } from "lucide-react";
 import { DASHBOARD_CARDS, STATUS_LABEL, type DashboardCardKey } from "@/lib/order-status";
 import { toast } from "sonner";
+import { RepeatFreightButton } from "@/components/freight/repeat-freight-button";
 
 const searchSchema = z.object({
   card: z.string().optional(),
@@ -118,12 +119,15 @@ function OrdersList() {
       title={cardDef ? cardDef.label : "Todos os fretes"}
       subtitle={cardDef ? `Filtrado por ${cardDef.short.toLowerCase()}` : "Lista completa de fretes ativos"}
       actions={
+        <div className="flex flex-wrap items-center gap-2">
+        <Link to="/ops/fretes-fixos" className="hidden items-center gap-2 rounded-full border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-accent sm:inline-flex">Fretes fixos</Link>
         <Link
           to="/ops/pedidos/novo"
           className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-brand-foreground shadow-sm hover:opacity-90"
         >
           <Plus className="h-4 w-4" /> Novo frete
         </Link>
+        </div>
       }
     >
       {/* Card chips */}
@@ -186,7 +190,7 @@ function OrdersList() {
 
       {/* List */}
       <div className="card-soft overflow-hidden">
-        <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto] gap-4 border-b border-border/60 px-5 py-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-4 border-b border-border/60 px-5 py-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
           <span>Código</span>
           <span>Cliente / Rota</span>
           <span className="hidden sm:inline">Status</span>
@@ -206,7 +210,7 @@ function OrdersList() {
         {filtered.map((o) => (
           <div
             key={o.id}
-            className="group grid grid-cols-[auto_1fr_auto_auto_auto_auto] items-center gap-4 border-b border-border/40 px-5 py-4 last:border-0 hover:bg-surface-2"
+            className="group grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] items-center gap-4 border-b border-border/40 px-5 py-4 last:border-0 hover:bg-surface-2"
           >
             <Link
               to="/ops/pedidos/$id"
@@ -232,7 +236,8 @@ function OrdersList() {
                 {STATUS_LABEL[o.status] ?? o.status}
               </span>
             </Link>
-            
+
+            <RepeatFreightButton orderId={o.id} code={o.code} compact />
             <Link
               to={"/ops/chat" as any}
               search={{ orderId: o.id } as any}

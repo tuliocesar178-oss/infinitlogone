@@ -21,6 +21,7 @@ import {
   HelpCircle,
   MessageSquare,
   Tv,
+  Repeat2,
 } from "lucide-react";
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -47,6 +48,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
         { label: "Torre de Controle", to: "/ops/central", icon: LayoutGrid, match: (p) => p.startsWith("/ops/central") },
         { label: "Dashboard", to: "/ops", icon: BarChart3, match: (p) => p === "/ops" },
         { label: "Fretes", to: "/ops/pedidos", icon: Package, match: (p) => p.startsWith("/ops/pedidos") },
+        { label: "Fretes fixos", to: "/ops/fretes-fixos", icon: Repeat2, match: (p) => p.startsWith("/ops/fretes-fixos") },
         { label: "Obras", to: "/ops/obras", icon: Target, match: (p) => p.startsWith("/ops/obras") },
         { label: "Clientes", to: "/ops/clientes", icon: Users, match: (p) => p.startsWith("/ops/clientes") },
         { label: "Motoristas", to: "/ops/motoristas", icon: Truck, match: (p) => p.startsWith("/ops/motoristas") && !p.startsWith("/ops/motoristas/aprovacoes") },
@@ -76,6 +78,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
         { label: "Torre de Controle", to: "/ops/central", icon: LayoutGrid, match: (p) => p.startsWith("/ops/central") },
         { label: "Dashboard", to: "/ops", icon: BarChart3, match: (p) => p === "/ops" },
         { label: "Fretes", to: "/ops/pedidos", icon: Package, match: (p) => p.startsWith("/ops/pedidos") },
+        { label: "Fretes fixos", to: "/ops/fretes-fixos", icon: Repeat2, match: (p) => p.startsWith("/ops/fretes-fixos") },
         { label: "Obras", to: "/ops/obras", icon: Target, match: (p) => p.startsWith("/ops/obras") },
         { label: "Clientes", to: "/ops/clientes", icon: Users, match: (p) => p.startsWith("/ops/clientes") },
         { label: "Motoristas", to: "/ops/motoristas", icon: Truck, match: (p) => p.startsWith("/ops/motoristas") },

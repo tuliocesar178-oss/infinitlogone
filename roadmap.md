@@ -1,5 +1,12 @@
 # Roadmap
 
+## Repetir frete e Fretes fixos (08/12)
+- [x] Botão Repetir frete na listagem e nos detalhes; cadastro único preenchido, sem datas, motorista, documentos ou histórico
+- [x] Vínculo interno com o frete de origem e aviso "criado com base no frete #X" nos detalhes
+- [x] Fretes fixos: salvar, listar, reutilizar, atualizar e excluir modelo (tabela nova, só equipe)
+- [x] 7 testes novos; tela conferida: entregue e cancelado repetidos, peso/veículo alterados, clique duplo gerou um único rascunho, original intacto, celular sem rolagem lateral; rascunho PED-63311632 e modelos de teste excluídos
+- [ ] Publicar um frete repetido de ponta a ponta — avisa motoristas reais; aguarda autorização do usuário
+
 ## Seletor automático de veículos com valores ANTT (08/12)
 - [x] Configuração padrão por categoria (capacidades de mercado confirmadas pelo usuário), cálculo em lote, sugerido, incompatibilidade, memória de cálculo e resumo
 - [x] 23 testes; tela conferida com rota real SP–Campinas (97,3 km): 17 cartões com valor antes da seleção, 2 leituras ANTT no total, incompatível/sugerido, resumo, memória de cálculo, celular sem rolagem lateral; nenhum frete salvo

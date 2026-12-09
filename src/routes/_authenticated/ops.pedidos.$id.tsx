@@ -13,6 +13,8 @@ import { DispatchPanel } from "@/components/orders/dispatch-panel";
 import { NegotiationPanel } from "@/components/orders/negotiation-panel";
 import { OrderChat } from "@/components/orders/order-chat";
 import { Button } from "@/components/ui/button";
+import { RepeatFreightButton } from "@/components/freight/repeat-freight-button";
+import { repeatedFrom } from "@/lib/freight-repeat";
 import { workAddress, workStatusLabel, type Work } from "@/lib/work";
 import { z } from "zod";
 import { CompletenessNotice } from '@/components/ops/completeness-notice';
@@ -79,6 +81,7 @@ function OrderDetail() {
   });
 
   const order = orderQ.data;
+  const basedOn = repeatedFrom(eventsQ.data ?? []);
   const canCancel = order && CANCELLABLE_STATUSES.has(order.status);
 
   async function cancelOrder() {
@@ -138,6 +141,7 @@ function OrderDetail() {
               <Send className="h-4 w-4" /> Chat da Operação
             </Link>
           )}
+          {order && <RepeatFreightButton orderId={order.id} code={order.code} />}
           {canCancel && (
             <button
               onClick={cancelOrder}
@@ -160,6 +164,12 @@ function OrderDetail() {
       {order && (
         <>
           <CompletenessNotice pending={order.completeness_pending} />
+          {basedOn && (
+            <p className="mb-4 rounded-lg border border-brand/40 bg-brand/5 px-4 py-3 text-sm">
+              Este frete foi criado com base no frete{" "}
+              <Link to="/ops/pedidos/$id" params={{ id: basedOn.id }} className="font-semibold text-brand underline-offset-2 hover:underline">#{basedOn.code}</Link>.
+            </p>
+          )}
           <div className="mb-6 inline-flex rounded-2xl bg-surface-2 p-1">
             {[
               { k: "op", l: "Operação" },
@@ -223,7 +233,7 @@ function OrderDetail() {
                   <ul className="space-y-3 text-sm">
                     {(eventsQ.data ?? []).map((e) => (
                       <li key={e.id} className="flex items-start justify-between gap-3">
-                        <span>{STATUS_LABEL[e.to_status ?? ""] ?? e.event_type}</span>
+                        <span>{STATUS_LABEL[e.to_status ?? ""] ?? (e.event_type === "order_repeated" ? "Criado por repetição de frete" : e.event_type)}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">
                           {new Date(e.created_at).toLocaleString("pt-BR")}
                         </span>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,6 +14,8 @@ import { buildFreightConfigurations, calculateConfigurationFloors, isBodyCompati
 import { calculateAnttFloorsByAxles } from '@/lib/antt';
 import { calculateANTTMinimumFreight, brl, type AnttCalculation, type AnttContractType, type AnttOperationType } from '@/lib/antt';
 import { trackingUrl } from '@/lib/order-status';
+import { freightSourceSchema, type FreightSource } from '@/lib/freight-repeat';
+import { loadFreightSource, saveFreightTemplate } from '@/lib/freight-templates';
 import { freightPublicationError, shouldResumeFreightReadOnly } from '@/lib/freight-form-rules';
 import type { Work } from '@/lib/work';
 import QRCode from 'qrcode';
@@ -20,11 +23,12 @@ import { toast } from 'sonner';
 
 export interface FreightFile { id: string; file: File; kind: string; }
 const BODY_TYPES = ['Caçamba', 'Grade baixa', 'Graneleiro', 'Plataforma', 'Prancha', 'Baú', 'Baú frigorífico', 'Baú refrigerado', 'Sider', 'Aberta', 'Frigorífica', 'Tanque', 'Basculante', 'Outra'];
-const draftSchema = z.object({ form: z.record(z.string()), addresses: z.object({ origin: addressSchema, destination: addressSchema }), clientId: z.string(), workId: z.string(), vehicleKey: z.string().nullable(), orderId: z.string().uuid().nullable(), distribution: z.enum(['automatic','manual']), driverId: z.string() });
+const draftSchema = z.object({ form: z.record(z.string()), addresses: z.object({ origin: addressSchema, destination: addressSchema }), clientId: z.string(), workId: z.string(), vehicleKey: z.string().nullable(), orderId: z.string().uuid().nullable(), distribution: z.enum(['automatic','manual']), driverId: z.string(), source: freightSourceSchema.nullable().default(null) });
+export interface FreightCreationOptions { repeatOrderId?: string; templateId?: string }
 function num(value: string): number | null { if (!value.trim()) return null; const result = Number(value.replace(',', '.')); return Number.isFinite(result) ? result : null; }
 function combineDateTime(date: string, time: string): string | null { if (!date) return null; const result = new Date(`${date}T${time || '00:00'}:00`); return Number.isNaN(result.getTime()) ? null : result.toISOString(); }
 
-export function useFreightCreation() {
+export function useFreightCreation(options: FreightCreationOptions = {}) {
   const mode = useTestMode();
   const [f, setF] = useState<FreightForm>(EMPTY_FREIGHT_FORM);
   const [files, setFiles] = useState<FreightFile[]>([]);
@@ -34,6 +38,8 @@ export function useFreightCreation() {
   const orderIdRef = useRef<string | null>(null);
   const dispatch = useServerFn(dispatchOrderToEligibleDrivers);
   const [draftKey, setDraftKey] = useState("");
+  const [source, setSource] = useState<FreightSource | null>(null);
+  const [templateSaving, setTemplateSaving] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [selectedVehicleKey, setSelectedVehicleKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -52,6 +58,53 @@ export function useFreightCreation() {
   });
   const works = worksQuery.data ?? [];
   const loadingWorks = worksQuery.isFetching;
+  // ---- Reuse ("Repetir frete" / "Frete fixo"): prefill only; nothing is written until save ----
+  const requested = options.repeatOrderId ? { kind: 'repeat' as const, id: options.repeatOrderId } : options.templateId ? { kind: 'template' as const, id: options.templateId } : null;
+  const sourceQuery = useQuery({
+    queryKey: ['freight-form-source', requested?.kind ?? 'none', requested?.id ?? ''],
+    enabled: requested !== null,
+    queryFn: () => { if (!requested) throw new Error('Origem não informada.'); return loadFreightSource(requested.kind, requested.id); },
+    staleTime: Infinity, retry: 1,
+  });
+  // Each source is applied at most once per visit, so later edits or a saved model never get overwritten.
+  const handledSourcesRef = useRef<Set<string>>(new Set());
+  const navigate = useNavigate();
+  const loadedSource = sourceQuery.data;
+  useEffect(() => {
+    // Wait for the tab draft restore (draftKey) so a reload keeps the team's edits of the same reuse.
+    if (!draftKey || !loadedSource) return;
+    const identity = `${loadedSource.source.kind}:${loadedSource.source.id}`;
+    if (handledSourcesRef.current.has(identity)) return;
+    handledSourcesRef.current.add(identity);
+    if (source && `${source.kind}:${source.id}` === identity) return;
+    orderIdRef.current = null; // the new freight is independent: never reuse a previous order id
+    setF(loadedSource.freight.form);
+    setAddressDetails(loadedSource.freight.addresses);
+    setSelectedClientId(loadedSource.freight.clientId);
+    setSelectedWorkId(loadedSource.freight.workId);
+    setSelectedVehicleKey(null);
+    setFiles([]);
+    setDistribution('automatic');
+    setDriverId('');
+    setSource(loadedSource.source);
+  }, [draftKey, loadedSource, source]);
+
+  async function saveTemplate(name: string, asNew: boolean) {
+    if (templateSaving) return;
+    setTemplateSaving(true);
+    try {
+      const existingId = !asNew && source?.kind === 'template' ? source.id : null;
+      const id = await saveFreightTemplate(name, { form: f, addresses: { origin: addressValue('origin'), destination: addressValue('destination') }, clientId: selectedClientId, workId: selectedWorkId }, existingId);
+      handledSourcesRef.current.add(`template:${id}`);
+      setSource({ kind: 'template', id, label: name.trim() });
+      // Keep the address in step with the model being edited, so a reload reopens the same one.
+      void navigate({ to: '/ops/pedidos/novo', search: { fixo: id }, replace: true });
+      toast.success(existingId ? 'Frete fixo atualizado.' : 'Frete fixo salvo.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível salvar o frete fixo.');
+    } finally { setTemplateSaving(false); }
+  }
+
   const [result, setResult] = useState<{
     id: string;
     code: string;
@@ -104,6 +157,7 @@ export function useFreightCreation() {
             orderIdRef.current = draft.data.orderId;
             setDistribution(draft.data.distribution);
             setDriverId(draft.data.driverId);
+            setSource(draft.data.source);
             setDraftSaved(true);
           }
         }
@@ -118,12 +172,12 @@ export function useFreightCreation() {
     setDraftSaved(false);
     const timer = window.setTimeout(() => {
       try {
-        sessionStorage.setItem(draftKey, JSON.stringify({ form: f, addresses: addressDetails, clientId: selectedClientId, workId: selectedWorkId, vehicleKey: selectedVehicleKey, orderId: orderIdRef.current, distribution, driverId }));
+        sessionStorage.setItem(draftKey, JSON.stringify({ form: f, addresses: addressDetails, clientId: selectedClientId, workId: selectedWorkId, vehicleKey: selectedVehicleKey, orderId: orderIdRef.current, distribution, driverId, source }));
         setDraftSaved(true);
       } catch { setDraftSaved(false); }
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [draftKey, f, addressDetails, selectedClientId, selectedWorkId, selectedVehicleKey, distribution, driverId, result, saving]);
+  }, [draftKey, f, addressDetails, selectedClientId, selectedWorkId, selectedVehicleKey, distribution, driverId, source, result, saving]);
 
   function selectWork(workId: string) {
     setSelectedWorkId(workId);
@@ -198,7 +252,9 @@ export function useFreightCreation() {
     staleTime: 60_000,
   });
   const configurations = useMemo(() => vehicleCatalog.data ?? buildFreightConfigurations([], true), [vehicleCatalog.data]);
-  const selectedBase = configurations.find((item) => item.key === selectedVehicleKey);
+  // A reused freight carries the vehicle by name and axles; match it back to its card.
+  const selectedBase = configurations.find((item) => item.key === selectedVehicleKey)
+    ?? (selectedVehicleKey === null && f.req_vehicle_type ? configurations.find((item) => item.value === f.req_vehicle_type && item.axles === (Number(f.req_axles) || null)) : undefined);
   const selectedVehicle: FreightVehicleConfiguration | null = selectedBase && selectedBase.value === f.req_vehicle_type
     ? { ...selectedBase, axles: Number(f.req_axles) || null }
     : f.req_vehicle_type ? { key: "manual", label: f.req_vehicle_type, value: f.req_vehicle_type, axles: Number(f.req_axles) || null, capacity: num(f.req_capacity_kg), bodyTypes: [], registered: false, standardDefaults: false } : null;
@@ -210,8 +266,8 @@ export function useFreightCreation() {
     high_performance: f.antt_high_performance === "sim",
     operation_type: f.antt_operation_type as AnttOperationType,
   };
-  const comparisonConfigurations = useMemo(() => configurations.map((item) => item.key === selectedVehicleKey && anttAxles
-    ? { ...item, axles: anttAxles } : item), [configurations, selectedVehicleKey, anttAxles]);
+  const comparisonConfigurations = useMemo(() => configurations.map((item) => item.key === selectedBase?.key && anttAxles
+    ? { ...item, axles: anttAxles } : item), [configurations, selectedBase?.key, anttAxles]);
   const floors = useQuery({
     // Keyed by parameters only: a change yields a new key, so stale prices are never shown as current.
     queryKey: ["freight-configuration-floors", comparisonConfigurations.map((item) => `${item.key}:${item.axles ?? ""}`).join("|"), calculationInput],
@@ -495,6 +551,16 @@ export function useFreightCreation() {
           registration_details: { company: f.company, contact_email: f.contact_email, order_number: f.order_number, pickup_company: f.pickup_company, delivery_company: f.delivery_company } },
       });
 
+      if (source?.kind === 'repeat') {
+        // Internal link to the source freight; a retry never writes it twice.
+        const linked = await supabase.from('order_events').select('id').eq('order_id', order.id).eq('event_type', 'order_repeated').limit(1);
+        const link = linked.error || linked.data?.length ? linked : await supabase.from('order_events').insert({
+          order_id: order.id, event_type: 'order_repeated', actor_id: u.user.id,
+          payload: { source_order_id: source.id, source_code: source.label },
+        });
+        if (link.error) toast.warning('Frete salvo, mas o vínculo com o frete de origem não foi registrado.');
+      }
+
       let offersSent = 0;
       if (canOffer) {
         const sent = await dispatch({ data: { order_id: order.id, price: negotiated, minutes: Number(f.offer_minutes), mode: distribution, ...(distribution === 'manual' ? { driver_id: driverId } : {}) } });
@@ -523,7 +589,7 @@ export function useFreightCreation() {
     }
   }
 
-  return { f, set, files, setFiles, saving, clients, clientsQuery, selectedClient, selectedClientId, handleClientSelect, works, worksQuery, selectedWork, selectedWorkId, selectWork, loadingWorks, origin, destination, updateAddress, mode, routeInfo, routeQuery, selectedVehicle, selectVehicle, comparisonConfigurations, floors, cargoRequirements, anttMissing, vehicleCatalog, bodyTypes, antt, anttLoading, anttDistance, anttAxles, clientFreightValue, negotiated, totalCost, profit, margin, tolls, extraCosts, marginAmount, suggestedValue, belowFloor, distribution, setDistribution, driverId, setDriverId, driversQuery, draftSaved, save, result };
+  return { f, set, files, setFiles, saving, clients, clientsQuery, selectedClient, selectedClientId, handleClientSelect, works, worksQuery, selectedWork, selectedWorkId, selectWork, loadingWorks, origin, destination, updateAddress, mode, routeInfo, routeQuery, selectedVehicle, selectVehicle, comparisonConfigurations, floors, cargoRequirements, anttMissing, vehicleCatalog, bodyTypes, antt, anttLoading, anttDistance, anttAxles, clientFreightValue, negotiated, totalCost, profit, margin, tolls, extraCosts, marginAmount, suggestedValue, belowFloor, distribution, setDistribution, driverId, setDriverId, driversQuery, draftSaved, save, result, source, sourceQuery, saveTemplate, templateSaving };
 }
 export type FreightCreation = ReturnType<typeof useFreightCreation>;
 export const FreightCreationContext = createContext<FreightCreation | null>(null);

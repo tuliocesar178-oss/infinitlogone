@@ -239,6 +239,13 @@
       "when": 1796171926123,
       "tag": "0033_validate_gps_metrics_at_database_boundary",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796779176102,
+      "tag": "0034_freight_templates",
+      "breakpoints": true
     }
   ]
 }

@@ -1188,6 +1188,46 @@ export type Database = {
           },
         ]
       }
+      freight_templates: {
+        Row: {
+          client_name: string | null
+          created_at: string
+          created_by: string
+          data: NonNullable<Json>
+          deleted_at: string | null
+          destination_label: string | null
+          id: string
+          name: string
+          origin_label: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_name?: string | null
+          created_at?: string
+          created_by?: string
+          data: NonNullable<Json>
+          deleted_at?: string | null
+          destination_label?: string | null
+          id?: string
+          name: string
+          origin_label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_name?: string | null
+          created_at?: string
+          created_by?: string
+          data?: NonNullable<Json>
+          deleted_at?: string | null
+          destination_label?: string | null
+          id?: string
+          name?: string
+          origin_label?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       incident_files: {
         Row: {
           created_at: string

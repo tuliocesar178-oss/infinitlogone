@@ -49,6 +49,7 @@ import { Route as AuthenticatedOpsClientesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedOpsEquipeRouteImport } from './routes/_authenticated/ops.equipe'
 import { Route as AuthenticatedOpsFaturamentoRouteImport } from './routes/_authenticated/ops.faturamento'
 import { Route as AuthenticatedOpsFinanceiroRouteImport } from './routes/_authenticated/ops.financeiro'
+import { Route as AuthenticatedOpsFretesFixosRouteImport } from './routes/_authenticated/ops.fretes-fixos'
 import { Route as AuthenticatedOpsOcorrenciasRouteImport } from './routes/_authenticated/ops.ocorrencias'
 import { Route as AuthenticatedOpsRastreamentoRouteImport } from './routes/_authenticated/ops.rastreamento'
 import { Route as AuthenticatedOpsVeiculosRouteImport } from './routes/_authenticated/ops.veiculos'
@@ -284,6 +285,12 @@ const AuthenticatedOpsFinanceiroRoute =
     path: '/financeiro',
     getParentRoute: () => AuthenticatedOpsRoute,
   } as any)
+const AuthenticatedOpsFretesFixosRoute =
+  AuthenticatedOpsFretesFixosRouteImport.update({
+    id: '/fretes-fixos',
+    path: '/fretes-fixos',
+    getParentRoute: () => AuthenticatedOpsRoute,
+  } as any)
 const AuthenticatedOpsOcorrenciasRoute =
   AuthenticatedOpsOcorrenciasRouteImport.update({
     id: '/ocorrencias',
@@ -429,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/ops/equipe': typeof AuthenticatedOpsEquipeRoute
   '/ops/faturamento': typeof AuthenticatedOpsFaturamentoRoute
   '/ops/financeiro': typeof AuthenticatedOpsFinanceiroRoute
+  '/ops/fretes-fixos': typeof AuthenticatedOpsFretesFixosRoute
   '/ops/ocorrencias': typeof AuthenticatedOpsOcorrenciasRoute
   '/ops/rastreamento': typeof AuthenticatedOpsRastreamentoRoute
   '/ops/veiculos': typeof AuthenticatedOpsVeiculosRouteWithChildren
@@ -485,6 +493,7 @@ export interface FileRoutesByTo {
   '/ops/equipe': typeof AuthenticatedOpsEquipeRoute
   '/ops/faturamento': typeof AuthenticatedOpsFaturamentoRoute
   '/ops/financeiro': typeof AuthenticatedOpsFinanceiroRoute
+  '/ops/fretes-fixos': typeof AuthenticatedOpsFretesFixosRoute
   '/ops/ocorrencias': typeof AuthenticatedOpsOcorrenciasRoute
   '/ops/rastreamento': typeof AuthenticatedOpsRastreamentoRoute
   '/ops/veiculos': typeof AuthenticatedOpsVeiculosRouteWithChildren
@@ -546,6 +555,7 @@ export interface FileRoutesById {
   '/_authenticated/ops/equipe': typeof AuthenticatedOpsEquipeRoute
   '/_authenticated/ops/faturamento': typeof AuthenticatedOpsFaturamentoRoute
   '/_authenticated/ops/financeiro': typeof AuthenticatedOpsFinanceiroRoute
+  '/_authenticated/ops/fretes-fixos': typeof AuthenticatedOpsFretesFixosRoute
   '/_authenticated/ops/ocorrencias': typeof AuthenticatedOpsOcorrenciasRoute
   '/_authenticated/ops/rastreamento': typeof AuthenticatedOpsRastreamentoRoute
   '/_authenticated/ops/veiculos': typeof AuthenticatedOpsVeiculosRouteWithChildren
@@ -607,6 +617,7 @@ export interface FileRouteTypes {
     | '/ops/equipe'
     | '/ops/faturamento'
     | '/ops/financeiro'
+    | '/ops/fretes-fixos'
     | '/ops/ocorrencias'
     | '/ops/rastreamento'
     | '/ops/veiculos'
@@ -663,6 +674,7 @@ export interface FileRouteTypes {
     | '/ops/equipe'
     | '/ops/faturamento'
     | '/ops/financeiro'
+    | '/ops/fretes-fixos'
     | '/ops/ocorrencias'
     | '/ops/rastreamento'
     | '/ops/veiculos'
@@ -723,6 +735,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ops/equipe'
     | '/_authenticated/ops/faturamento'
     | '/_authenticated/ops/financeiro'
+    | '/_authenticated/ops/fretes-fixos'
     | '/_authenticated/ops/ocorrencias'
     | '/_authenticated/ops/rastreamento'
     | '/_authenticated/ops/veiculos'
@@ -1042,6 +1055,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpsFinanceiroRouteImport
       parentRoute: typeof AuthenticatedOpsRoute
     }
+    '/_authenticated/ops/fretes-fixos': {
+      id: '/_authenticated/ops/fretes-fixos'
+      path: '/fretes-fixos'
+      fullPath: '/ops/fretes-fixos'
+      preLoaderRoute: typeof AuthenticatedOpsFretesFixosRouteImport
+      parentRoute: typeof AuthenticatedOpsRoute
+    }
     '/_authenticated/ops/ocorrencias': {
       id: '/_authenticated/ops/ocorrencias'
       path: '/ocorrencias'
@@ -1265,6 +1285,7 @@ interface AuthenticatedOpsRouteChildren {
   AuthenticatedOpsEquipeRoute: typeof AuthenticatedOpsEquipeRoute
   AuthenticatedOpsFaturamentoRoute: typeof AuthenticatedOpsFaturamentoRoute
   AuthenticatedOpsFinanceiroRoute: typeof AuthenticatedOpsFinanceiroRoute
+  AuthenticatedOpsFretesFixosRoute: typeof AuthenticatedOpsFretesFixosRoute
   AuthenticatedOpsOcorrenciasRoute: typeof AuthenticatedOpsOcorrenciasRoute
   AuthenticatedOpsRastreamentoRoute: typeof AuthenticatedOpsRastreamentoRoute
   AuthenticatedOpsVeiculosRoute: typeof AuthenticatedOpsVeiculosRouteWithChildren
@@ -1286,6 +1307,7 @@ const AuthenticatedOpsRouteChildren: AuthenticatedOpsRouteChildren = {
   AuthenticatedOpsEquipeRoute: AuthenticatedOpsEquipeRoute,
   AuthenticatedOpsFaturamentoRoute: AuthenticatedOpsFaturamentoRoute,
   AuthenticatedOpsFinanceiroRoute: AuthenticatedOpsFinanceiroRoute,
+  AuthenticatedOpsFretesFixosRoute: AuthenticatedOpsFretesFixosRoute,
   AuthenticatedOpsOcorrenciasRoute: AuthenticatedOpsOcorrenciasRoute,
   AuthenticatedOpsRastreamentoRoute: AuthenticatedOpsRastreamentoRoute,
   AuthenticatedOpsVeiculosRoute: AuthenticatedOpsVeiculosRouteWithChildren,
