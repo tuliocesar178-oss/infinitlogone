@@ -36,7 +36,7 @@ describe('single-page freight rules', () => {
     const configurations = buildFreightConfigurations([{ id: 'truck', vehicle_type: 'Truck', axles: 3, capacity_kg: 14000, body_type: 'Baú' }], true);
     expect(configurations.find(vehicle => vehicle.label === 'Truck')?.axles).toBe(3);
     expect(configurations.find(vehicle => vehicle.label === 'Truck')?.capacity).toBe(14000);
-    expect(configurations.find(vehicle => vehicle.label === 'Furgão')?.axles).toBeNull();
-    expect(configurations.find(vehicle => vehicle.label === 'Bitruck')?.capacity).toBeNull();
+    expect(configurations.find(vehicle => vehicle.label === 'Furgão')?.axles).toBe(2);
+    expect(configurations.find(vehicle => vehicle.label === 'Bitruck')?.capacity).toBe(18000);
   });
 });

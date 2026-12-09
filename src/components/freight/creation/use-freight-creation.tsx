@@ -10,6 +10,7 @@ import { EMPTY_FREIGHT_FORM, type FreightForm, type DistributionMode } from '@/l
 import { emptyAddress, fullAddress, addressError, addressSchema, type FreightAddress } from '@/lib/addresses/model';
 import { fetchDrivingRoute } from '@/lib/tracking.functions';
 import { buildFreightConfigurations, calculateConfigurationFloors, isBodyCompatible, type FreightVehicleConfiguration } from '@/lib/vehicle-antt';
+import { calculateAnttFloorsByAxles } from '@/lib/antt';
 import { calculateANTTMinimumFreight, brl, type AnttCalculation, type AnttContractType, type AnttOperationType } from '@/lib/antt';
 import { trackingUrl } from '@/lib/order-status';
 import { freightPublicationError, shouldResumeFreightReadOnly } from '@/lib/freight-form-rules';
@@ -200,7 +201,7 @@ export function useFreightCreation() {
   const selectedBase = configurations.find((item) => item.key === selectedVehicleKey);
   const selectedVehicle: FreightVehicleConfiguration | null = selectedBase && selectedBase.value === f.req_vehicle_type
     ? { ...selectedBase, axles: Number(f.req_axles) || null }
-    : f.req_vehicle_type ? { key: "manual", label: f.req_vehicle_type, value: f.req_vehicle_type, axles: Number(f.req_axles) || null, capacity: num(f.req_capacity_kg), bodyTypes: [], registered: false } : null;
+    : f.req_vehicle_type ? { key: "manual", label: f.req_vehicle_type, value: f.req_vehicle_type, axles: Number(f.req_axles) || null, capacity: num(f.req_capacity_kg), bodyTypes: [], registered: false, standardDefaults: false } : null;
   const anttDistance = routeInfo?.distance_km ?? 0;
   const anttAxles = Number(f.req_axles) || 0;
   const calculationInput = {
@@ -212,9 +213,10 @@ export function useFreightCreation() {
   const comparisonConfigurations = useMemo(() => configurations.map((item) => item.key === selectedVehicleKey && anttAxles
     ? { ...item, axles: anttAxles } : item), [configurations, selectedVehicleKey, anttAxles]);
   const floors = useQuery({
-    queryKey: ["freight-configuration-floors", comparisonConfigurations, calculationInput],
-    queryFn: () => calculateConfigurationFloors(comparisonConfigurations, calculationInput, calculateANTTMinimumFreight),
-    enabled: anttDistance > 0,
+    // Keyed by parameters only: a change yields a new key, so stale prices are never shown as current.
+    queryKey: ["freight-configuration-floors", comparisonConfigurations.map((item) => `${item.key}:${item.axles ?? ""}`).join("|"), calculationInput],
+    queryFn: () => calculateConfigurationFloors(comparisonConfigurations, calculationInput, calculateAnttFloorsByAxles),
+    enabled: anttDistance > 0 && !!f.antt_cargo_class,
     staleTime: 30_000,
   });
   const selectedCalculation = useQuery({
@@ -223,6 +225,12 @@ export function useFreightCreation() {
     enabled: anttDistance > 0 && anttAxles > 0,
     staleTime: 30_000,
   });
+  const cargoRequirements = { weightKg: num(f.cargo_weight_kg), bodyType: f.req_body_type };
+  const anttMissing = [
+    ...(anttDistance > 0 ? [] : ["origem e destino confirmados, com rota rodoviária válida"]),
+    ...(f.antt_cargo_class ? [] : ["classificação da carga"]),
+    ...(f.antt_operation_type ? [] : ["tipo de operação"]),
+  ];
   const antt: AnttCalculation | null = anttDistance > 0 && anttAxles > 0 ? selectedCalculation.data ?? null : null;
   const anttLoading = selectedCalculation.isFetching;
   const bodyTypes = [...new Set([...BODY_TYPES, ...configurations.flatMap((item) => item.bodyTypes)])];
@@ -515,7 +523,7 @@ export function useFreightCreation() {
     }
   }
 
-  return { f, set, files, setFiles, saving, clients, clientsQuery, selectedClient, selectedClientId, handleClientSelect, works, worksQuery, selectedWork, selectedWorkId, selectWork, loadingWorks, origin, destination, updateAddress, mode, routeInfo, routeQuery, selectedVehicle, selectVehicle, comparisonConfigurations, floors, vehicleCatalog, bodyTypes, antt, anttLoading, anttDistance, anttAxles, clientFreightValue, negotiated, totalCost, profit, margin, tolls, extraCosts, marginAmount, suggestedValue, belowFloor, distribution, setDistribution, driverId, setDriverId, driversQuery, draftSaved, save, result };
+  return { f, set, files, setFiles, saving, clients, clientsQuery, selectedClient, selectedClientId, handleClientSelect, works, worksQuery, selectedWork, selectedWorkId, selectWork, loadingWorks, origin, destination, updateAddress, mode, routeInfo, routeQuery, selectedVehicle, selectVehicle, comparisonConfigurations, floors, cargoRequirements, anttMissing, vehicleCatalog, bodyTypes, antt, anttLoading, anttDistance, anttAxles, clientFreightValue, negotiated, totalCost, profit, margin, tolls, extraCosts, marginAmount, suggestedValue, belowFloor, distribution, setDistribution, driverId, setDriverId, driversQuery, draftSaved, save, result };
 }
 export type FreightCreation = ReturnType<typeof useFreightCreation>;
 export const FreightCreationContext = createContext<FreightCreation | null>(null);

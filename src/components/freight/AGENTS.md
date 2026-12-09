@@ -1,4 +1,4 @@
 - Freight creation uses one browser-safe controller and small section components for the existing route; keep save and dispatch side effects in that controller to avoid a second registration system.
 - The temporary form draft is session-tab and user scoped, separate from persisted orders; never auto-publish, restore another user's data, or persist selected File objects as if their bytes were saved.
 - Reuse a stable request/order UUID across failed saves and immutable per-file IDs; retries must read the existing order before inserting and must not duplicate attachments.
-- All vehicle categories share the existing registered configuration and ANTT engine; grouping or bulk comparison must not assign multiple vehicles or supply inferred capacities.
+- All vehicle categories share the existing registered configuration and ANTT engine; grouping or bulk comparison must not assign multiple vehicles; axle/capacity defaults come only from the standard-configuration table, never from ad-hoc inference in components.

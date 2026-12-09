@@ -1,5 +1,9 @@
 # Roadmap
 
+## Seletor automático de veículos com valores ANTT (08/12)
+- [x] Configuração padrão por categoria (capacidades de mercado confirmadas pelo usuário), cálculo em lote, sugerido, incompatibilidade, memória de cálculo e resumo
+- [x] 23 testes; tela conferida com rota real SP–Campinas (97,3 km): 17 cartões com valor antes da seleção, 2 leituras ANTT no total, incompatível/sugerido, resumo, memória de cálculo, celular sem rolagem lateral; nenhum frete salvo
+
 ## Ocorrências na Torre após finalizar frete (02/12)
 - [x] Filtrar entregues/finalizados/completed/cancelados e ocorrências resolvidas/encerradas dos indicadores, alertas e cartões ativos; histórico preservado
 - [x] 42 testes passaram; build OK; consulta identificou três ocorrências abertas de fretes entregues

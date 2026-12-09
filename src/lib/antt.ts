@@ -227,3 +227,80 @@ export async function calculateANTTMinimumFreight(
 export function brl(value: number | null | undefined): string {
   return (value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
+
+export type AnttRateRow = { eixos: number; ccd: number | string; cc: number | string };
+
+/**
+ * Pure floor computation from an already-loaded table and coefficient row.
+ * Kept free of I/O so every vehicle card can be priced from one cached read.
+ */
+export function computeAnttFloor(
+  input: AnttCalculationInput,
+  active: AnttRateTable | null,
+  rate: AnttRateRow | undefined,
+): AnttCalculation {
+  const result = baseResult(input);
+  if (input.operation_type !== "lotacao") {
+    const reason = NOT_APPLICABLE_REASON[input.operation_type];
+    return { ...result, applicable: false, status: "not_applicable", not_applicable_reason: reason, message: reason };
+  }
+  if (!input.distance_km || !input.cargo_class || !input.axles) return result;
+  const table = resolveAnttTable(input.contract_type, input.high_performance);
+  if (!active) {
+    return { ...result, table, status: "missing_rate", message: "Nenhuma tabela ANTT vigente cadastrada." };
+  }
+  const versioned = { ...result, table, rate_table_id: active.id, regulation: active.resolucao, effective_from: active.vigencia_inicio, source: active.fonte };
+  if (!rate) {
+    return {
+      ...versioned,
+      status: "missing_rate",
+      message: `Sem coeficiente na tabela ${table} para ${cargoClassLabel(input.cargo_class)} com ${input.axles} eixos. Célula vazia na tabela oficial não significa valor zero.`,
+    };
+  }
+  const ccd = Number(rate.ccd);
+  const cc = Number(rate.cc);
+  if (!Number.isFinite(ccd) || !Number.isFinite(cc)) {
+    return { ...versioned, status: "missing_rate", message: "Coeficiente inválido na tabela vigente." };
+  }
+  const minimum = Math.round((input.distance_km * ccd + cc) * 100) / 100;
+  return {
+    ...versioned,
+    ccd,
+    cc,
+    minimum_freight: minimum,
+    minimum_per_km: minimum / input.distance_km,
+    formula: `(${input.distance_km.toFixed(1)} km × R$ ${ccd.toFixed(4)}) + R$ ${cc.toFixed(2)}`,
+    status: "ok",
+    message: "Piso mínimo calculado com a tabela vigente.",
+  };
+}
+
+/**
+ * Prices every requested axle configuration with two reads in total
+ * (active table + its coefficient rows), instead of two reads per vehicle card.
+ */
+export async function calculateAnttFloorsByAxles(
+  input: Omit<AnttCalculationInput, "axles">,
+  axlesList: number[],
+): Promise<Record<number, AnttCalculation>> {
+  const axles = [...new Set(axlesList.filter((value) => Number.isInteger(value) && value > 0))];
+  const needsRates = input.operation_type === "lotacao" && input.distance_km > 0 && !!input.cargo_class && axles.length > 0;
+  const active = needsRates ? await getActiveAnttTable() : null;
+  let rows: AnttRateRow[] = [];
+  if (needsRates && active) {
+    const { data, error } = await supabase
+      .from("antt_freight_rates")
+      .select("eixos, ccd, cc")
+      .eq("table_id", active.id)
+      .eq("tabela", resolveAnttTable(input.contract_type, input.high_performance))
+      .eq("codigo_tipo_carga", input.cargo_class)
+      .in("eixos", axles);
+    if (error) throw error;
+    rows = (data ?? []) as AnttRateRow[];
+  }
+  const out: Record<number, AnttCalculation> = {};
+  for (const value of axles) {
+    out[value] = computeAnttFloor({ ...input, axles: value }, active, rows.find((row) => Number(row.eixos) === value));
+  }
+  return out;
+}
