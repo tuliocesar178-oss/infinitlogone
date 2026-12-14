@@ -11,7 +11,7 @@ export type AppRole =
   | "driver"
   | "client";
 
-/** Perfis internos da empresa: todos entram pela Central Operacional. */
+/** Perfis internos da empresa; a área inicial depende das permissões. */
 export const STAFF_ROLES: AppRole[] = [
   "admin",
   "supervisor",
@@ -28,7 +28,7 @@ const roleHome: Record<AppRole, string> = {
   admin: "/painel-operacao",
   supervisor: "/painel-operacao",
   logistics: "/painel-operacao",
-  financeiro: "/ops/central",
+  financeiro: "/ops/financeiro",
   comercial: "/ops/central",
   operacional: "/painel-operacao",
   driver: "/driver",
@@ -49,6 +49,18 @@ const rolePriority: AppRole[] = [
 export function homeForRole(role: AppRole | null | undefined): string {
   if (!role) return "/rastreio";
   return roleHome[role];
+}
+
+/** O perfil exclusivamente financeiro não abre módulos operacionais por URL. */
+export function financialAreaTarget(roles: AppRole[], pathname: string): string | null {
+  const financialOnly = roles.includes("financeiro") && !roles.some((role) =>
+    role !== "financeiro" && isStaffRole(role),
+  );
+  if (!financialOnly) return null;
+  const allowed = ["/ops/financeiro", "/ops/faturamento"].some((path) =>
+    pathname === path || pathname.startsWith(`${path}/`),
+  );
+  return allowed ? null : "/ops/financeiro";
 }
 
 /**

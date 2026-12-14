@@ -3,7 +3,7 @@ import { useSuspenseQuery, useQueryClient, useMutation } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ListChecks, MapPinned, MessageSquare, Plus, Radio, Repeat2, Search, Tv, UserSearch } from "lucide-react";
-import { getUserRolesCached } from "@/lib/roles";
+import { financialAreaTarget, getUserRolesCached } from "@/lib/roles";
 import { AppShell } from "@/components/app-shell";
 import { BoardHeader } from "@/components/operation-board/board-header";
 import { BoardAlerts } from "@/components/operation-board/board-alerts";
@@ -70,6 +70,8 @@ export const Route = createFileRoute("/_authenticated/painel-operacao")({
     const user = (context as { user?: { id: string } }).user;
     if (!user) throw redirect({ to: "/auth" });
     const roles = await getUserRolesCached(user.id);
+    const financialTarget = financialAreaTarget(roles, "/painel-operacao");
+    if (financialTarget) throw redirect({ to: financialTarget });
     if (!roles.some((r) => BOARD_ROLES.includes(r))) throw redirect({ to: "/" });
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(boardQuery),
