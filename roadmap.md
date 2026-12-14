@@ -6,7 +6,7 @@
 - [x] 22 testes novos (83 no conjunto); tela conferida como administrador de teste em computador e celular, motorista bloqueado; acesso de teste removido
 - [ ] Atualização ao vivo dos novos indicadores (frete novo, oferta, disponibilidade do motorista) — não conferida na tela: exigiria alterar registros reais
 - [x] Perfil Financeiro: entrada direta no Financeiro, menu só Financeiro/Faturamento e redirecionamento dos acessos operacionais
-- [ ] Arrastar cartões no quadro: desativado até o usuário decidir
+- [x] Quadro sem arrastar cartões (confirmado pelo usuário); etapa real, alterações pelos detalhes do frete
 - [ ] Remover telas antigas (ops.central, ops.index) — só depois da confirmação do usuário
 
 ## Repetir frete e Fretes fixos (08/12)
