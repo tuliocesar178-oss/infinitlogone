@@ -70,7 +70,16 @@ export const getOperationBoard = createServerFn({ method: "GET" }).middleware([r
   }
   const detected=orders.flatMap(o=>detectAlerts(o,samples.get(o.id) ?? [],Date.now(),settings)).filter(a=>!incidents.some(i=>i.order_id===a.order_id && (i.alert_key===a.alert_key || (i.type===a.type && !i.resolved_at) || (i.type===a.type && i.resolved_at && Date.parse(a.metadata.started_at)<=Date.parse(i.resolved_at)))));
   const staffIds=new Set((rolesRes.data ?? []).map(r=>r.user_id));
-  return {orders,incidents,detected,settings,staff:profiles.filter(p=>staffIds.has(p.id)).map(p=>({id:p.id,name:p.full_name ?? "Equipe"})),isAdmin:(rolesRes.data ?? []).some(r=>r.user_id===context.userId && r.role==="admin"),updatedAt:new Date().toISOString()};
+  // Approved fleet and pending offers feed the driver and stage indicators; both reads obey the caller's RLS.
+  const fleet=[];
+  for(let offset=0;;offset+=1000) {
+    const r=await db.from("drivers").select("user_id,full_name,phone,photo_url,status,availability,approval_status,last_seen_at,city").eq("approval_status","active").order("user_id").range(offset,offset+999);
+    if(r.error) throw r.error; fleet.push(...(r.data ?? [])); if((r.data?.length ?? 0)<1000) break;
+  }
+  const offersRes=await db.from("freight_offers").select("order_id").eq("status","pending");
+  if(offersRes.error) throw offersRes.error;
+  const pendingOfferOrderIds=[...new Set((offersRes.data ?? []).map(o=>o.order_id))];
+  return {orders,incidents,detected,settings,fleet,pendingOfferOrderIds,staff:profiles.filter(p=>staffIds.has(p.id)).map(p=>({id:p.id,name:p.full_name ?? "Equipe"})),isAdmin:(rolesRes.data ?? []).some(r=>r.user_id===context.userId && r.role==="admin"),updatedAt:new Date().toISOString()};
 });
 
 export const syncBoardAlerts = createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{

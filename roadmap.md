@@ -1,5 +1,14 @@
 # Roadmap
 
+## Painel Operacional unificado (14/12)
+- [x] Um único acesso no menu; Torre e Dashboard redirecionam para o painel (perfis com acesso ao painel)
+- [x] Visão geral (12 indicadores clicáveis), mapa com filtros e ampliação, quadro de 10 etapas com filtros, alertas por prioridade, indicadores gerenciais com período, atalhos, áreas recolhíveis, Modo TV
+- [x] 22 testes novos (83 no conjunto); tela conferida como administrador de teste em computador e celular, motorista bloqueado; acesso de teste removido
+- [ ] Atualização ao vivo dos novos indicadores (frete novo, oferta, disponibilidade do motorista) — não conferida na tela: exigiria alterar registros reais
+- [ ] Perfil Financeiro: mantém a Torre antiga até o usuário decidir
+- [ ] Arrastar cartões no quadro: desativado até o usuário decidir
+- [ ] Remover telas antigas (ops.central, ops.index) — só depois da confirmação do usuário
+
 ## Repetir frete e Fretes fixos (08/12)
 - [x] Botão Repetir frete na listagem e nos detalhes; cadastro único preenchido, sem datas, motorista, documentos ou histórico
 - [x] Vínculo interno com o frete de origem e aviso "criado com base no frete #X" nos detalhes

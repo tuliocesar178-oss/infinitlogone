@@ -41,7 +41,7 @@ export function OrderDrawer({ orderId, onClose }: { orderId: string | null; onCl
           : Promise.resolve({ data: null }),
         supabase
           .from("order_events")
-          .select("id, event_type, to_status, created_at, payload")
+          .select("id, event_type, to_status, created_at")
           .eq("order_id", data.id)
           .order("created_at", { ascending: false })
           .limit(10),

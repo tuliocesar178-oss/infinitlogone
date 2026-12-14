@@ -9,7 +9,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { activeMonitoringIncidents, type BoardOrder } from "@/lib/operation-board";
 import { Link } from '@tanstack/react-router';
 type Incident=Database["public"]["Tables"]["incidents"]["Row"];
-export const ALERT_LABELS: Record<string,string>={route_deviation:"Desvio de rota",prolonged_stop:"Parada prolongada",gps_lost:"Sem rastreamento",delivery_late:"Entrega em atraso",deadline_near:"Prazo próximo",traffic:"Trânsito",breakdown:"Problema mecânico",accident:"Acidente",other:"Outra ocorrência"};
+import { ALERT_LABELS } from "@/lib/operation-panel";
+export { ALERT_LABELS };
 export function BoardAlerts({incidents,orders,staff,onSelect}:{incidents:Incident[];orders:BoardOrder[];staff:{id:string;name:string}[];onSelect:(id:string)=>void}) {
   const [showResolved,setShowResolved]=useState(false);
   const visible=(showResolved ? [...incidents] : activeMonitoringIncidents(incidents, orders)).sort((a,b)=>Number(Boolean(a.resolved_at || a.closed_at))-Number(Boolean(b.resolved_at || b.closed_at)) || Number(b.severity==="high")-Number(a.severity==="high") || Date.parse(a.created_at)-Date.parse(b.created_at));

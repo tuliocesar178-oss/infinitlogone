@@ -51,6 +51,15 @@ export function useOperationalTracking(subscribe = true) {
       const current = qc.getQueryData<{ orders: import('@/lib/operation-board').BoardOrder[] }>(['operation-board'])?.orders.find(o => o.id === payload.new['id']);
       if (!current || ['status', 'driver_id', 'vehicle_id', 'deleted_at', 'origin_lat', 'origin_lng', 'destination_lat', 'destination_lng', 'delivery_window_end'].some(key => payload.new[key] !== (current as unknown as Record<string, unknown>)[key])) invalidate();
     });
+    channel = channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, invalidate);
+    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: 'freight_offers' }, invalidate);
+    // Driver rows change on every GPS sample; only availability changes refresh the indicators.
+    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, payload => {
+      if (payload.eventType !== 'UPDATE') { invalidate(); return; }
+      const row = payload.new as Record<string, unknown>;
+      const known = qc.getQueryData<Awaited<ReturnType<typeof getOperationBoard>>>(['operation-board'])?.fleet.find(d => d.user_id === row['user_id']);
+      if (known ? known.status !== row['status'] || known.availability !== row['availability'] || known.approval_status !== row['approval_status'] : row['approval_status'] === 'active') invalidate();
+    });
     channel.subscribe((status) => {
       setConnected(status === "SUBSCRIBED");
       if (status === "SUBSCRIBED") void qc.invalidateQueries({ queryKey: ["operation-board"] });

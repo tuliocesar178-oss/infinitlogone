@@ -44,9 +44,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
     {
       label: "Operacional",
       items: [
-        { label: "Painéis Operacionais", to: "/painel-operacao", icon: Tv, match: (p) => p.startsWith("/painel-operacao") },
-        { label: "Torre de Controle", to: "/ops/central", icon: LayoutGrid, match: (p) => p.startsWith("/ops/central") },
-        { label: "Dashboard", to: "/ops", icon: BarChart3, match: (p) => p === "/ops" },
+        { label: "Painel Operacional", to: "/painel-operacao", icon: LayoutGrid, match: (p) => p.startsWith("/painel-operacao") },
         { label: "Fretes", to: "/ops/pedidos", icon: Package, match: (p) => p.startsWith("/ops/pedidos") },
         { label: "Fretes fixos", to: "/ops/fretes-fixos", icon: Repeat2, match: (p) => p.startsWith("/ops/fretes-fixos") },
         { label: "Obras", to: "/ops/obras", icon: Target, match: (p) => p.startsWith("/ops/obras") },
@@ -66,7 +64,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
         { label: "Relatórios", to: "/relatorios", icon: BarChart3, match: (p) => p === "/relatorios" },
         { label: "Faturamento", to: "/ops/faturamento", icon: DollarSign, match: (p) => p.startsWith("/ops/faturamento") },
         { label: "Financeiro", to: "/ops/financeiro", icon: Wallet, match: (p) => p.startsWith("/ops/financeiro") },
-        { label: "Configurações", to: "/ops/central", icon: Settings, match: (p) => p === "/ops/configuracoes" },
+        { label: "Configurações", to: "/admin", icon: Settings, match: (p) => p.startsWith("/admin") },
       ],
     },
   ],
@@ -74,9 +72,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
     {
       label: "Operacional",
       items: [
-        { label: "Painéis Operacionais", to: "/painel-operacao", icon: Tv, match: (p) => p.startsWith("/painel-operacao") },
-        { label: "Torre de Controle", to: "/ops/central", icon: LayoutGrid, match: (p) => p.startsWith("/ops/central") },
-        { label: "Dashboard", to: "/ops", icon: BarChart3, match: (p) => p === "/ops" },
+        { label: "Painel Operacional", to: "/painel-operacao", icon: LayoutGrid, match: (p) => p.startsWith("/painel-operacao") },
         { label: "Fretes", to: "/ops/pedidos", icon: Package, match: (p) => p.startsWith("/ops/pedidos") },
         { label: "Fretes fixos", to: "/ops/fretes-fixos", icon: Repeat2, match: (p) => p.startsWith("/ops/fretes-fixos") },
         { label: "Obras", to: "/ops/obras", icon: Target, match: (p) => p.startsWith("/ops/obras") },

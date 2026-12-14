@@ -3,7 +3,13 @@ import { newerPosition } from './tracking-sample';
 import { activeBoardIncident, isMonitoredFreight, ACTIVE_STATUSES } from "@/lib/operation-board";
 import { deadline, gpsFresh, routeGeometry, type MonitoringSettings } from "@/lib/operation-board-monitor";
 
-export type OperationalFilter = "all" | "transit" | "late" | "incident" | "stale";
+export type OperationalFilter = "all" | "online" | "offline" | "moving" | "pickup" | "delivery" | "transit" | "late" | "incident" | "stale";
+const STAGE_FILTERS: Partial<Record<OperationalFilter, readonly string[]>> = {
+  transit: ["in_transit", "out_for_delivery", "loaded", "picked_up"],
+  moving: ["driver_assigned", "en_route_pickup", "in_transit_to_pickup", "near_pickup", "arriving_pickup"],
+  pickup: ["at_pickup", "loading"],
+  delivery: ["picked_up", "loaded", "out_for_delivery", "in_transit", "near_destination", "arriving_destination", "at_destination", "unloading"],
+};
 export function activeTrackingOrders(orders: BoardOrder[]) {
   return [...new Map(orders.filter(o => Boolean(o.driver_id) && ACTIVE_STATUSES.includes(o.status)).map(o => [o.id, o])).values()];
 }
@@ -20,8 +26,11 @@ export function filterTrackingOrders(orders: BoardOrder[], filter: OperationalFi
   const term = search.trim().toLocaleLowerCase("pt-BR");
   return activeTrackingOrders(orders).filter(o => {
     const state = operationalState(o, now, settings);
-    if (filter === "transit" && !["in_transit", "out_for_delivery", "loaded", "picked_up"].includes(o.status)) return false;
-    if (filter !== "all" && filter !== "transit" && !state[filter]) return false;
+    const stages = STAGE_FILTERS[filter];
+    if (stages && !stages.includes(o.status)) return false;
+    if (filter === "online" && state.stale) return false;
+    if (filter === "offline" && !state.stale) return false;
+    if ((filter === "late" || filter === "incident" || filter === "stale") && !state[filter]) return false;
     return !term || [o.code, o.driver?.full_name, o.vehicle?.plate, o.client_name, o.work?.name].some(v => v?.toLocaleLowerCase("pt-BR").includes(term));
   });
 }

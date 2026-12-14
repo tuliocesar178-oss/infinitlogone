@@ -1,5 +1,7 @@
 import { COMMERCIAL_ORDERS } from "@/lib/order-projections";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { requireRoles } from "@/lib/roles";
+import { BOARD_ROLES } from "@/lib/operation-board-monitor";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +36,13 @@ export const Route = createFileRoute("/_authenticated/ops/central")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  // The unified Painel Operacional replaces this screen for every profile allowed to open it.
+  beforeLoad: async ({ context }) => {
+    const user = (context as { user?: { id: string } }).user;
+    if (!user) return;
+    const roles = await requireRoles(user.id);
+    if (roles.some((role) => BOARD_ROLES.includes(role))) throw redirect({ to: "/painel-operacao" });
+  },
   component: TorreDeControle,
 });
 

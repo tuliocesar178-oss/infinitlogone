@@ -25,12 +25,12 @@ export const isStaffRole = (role: AppRole | null | undefined) =>
   !!role && STAFF_ROLES.includes(role);
 
 const roleHome: Record<AppRole, string> = {
-  admin: "/ops/central",
-  supervisor: "/ops/central",
-  logistics: "/ops/central",
+  admin: "/painel-operacao",
+  supervisor: "/painel-operacao",
+  logistics: "/painel-operacao",
   financeiro: "/ops/central",
   comercial: "/ops/central",
-  operacional: "/ops/central",
+  operacional: "/painel-operacao",
   driver: "/driver",
   client: "/client",
 };
