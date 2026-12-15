@@ -1,10 +1,15 @@
 import { vehicleCategory } from '@/lib/vehicle-antt';
 import carretaAsset from '@/assets/carreta-infinitlog.png.asset.json';
+import vanderleiaAsset from '@/assets/vanderleia-infinitlog.png.asset.json';
 
 /** Schematics distinguish configurations without implying unregistered capacities. */
 export function VehicleIllustration({ name }: { name: string }) {
   const category = vehicleCategory(name);
   const value = name.toLocaleLowerCase('pt-BR');
+  if (value.startsWith('vanderleia')) {
+    return <img src={vanderleiaAsset.url} alt={`Ilustração de ${name}`} width={1774} height={887}
+      loading="lazy" className="h-14 w-28 shrink-0 object-contain" />;
+  }
   if (value.startsWith('carreta')) {
     return <img src={carretaAsset.url} alt={`Ilustração de ${name}`} width={1774} height={887}
       loading="lazy" className="h-14 w-28 shrink-0 object-contain" />;
