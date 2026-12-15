@@ -8,7 +8,6 @@ import { requireDriverAmount } from './freight-values';
 const schema = z.object({
   order_id: z.string().uuid(),
   price: z.number().positive().max(10_000_000),
-  minutes: z.number().int().min(1).max(1440),
   mode: z.enum(["automatic", "manual"]).default("automatic"),
   driver_id: z.string().uuid().optional(),
 }).superRefine((input, context) => {
@@ -111,12 +110,11 @@ export const dispatchOrderToEligibleDrivers = createServerFn({ method: "POST" })
     if (amountSaved.error) throw amountSaved.error;
     if (!amountSaved.data) throw new Error('Este frete foi alterado. Atualize antes de despachar.');
     const driverIds = selected.map((driver) => driver.user_id as string);
-    const expiresAt = new Date(Date.now() + data.minutes * 60_000).toISOString();
     const rows = driverIds.map((driver_id) => ({
       order_id: order.id,
       driver_id,
       offered_price: driverAmount,
-      expires_at: expiresAt,
+      expires_at: null,
       status: "pending" as const,
     }));
 
@@ -141,7 +139,6 @@ export const dispatchOrderToEligibleDrivers = createServerFn({ method: "POST" })
       payload: {
         drivers: driverIds.length,
         price: data.price,
-        expires_in_min: data.minutes,
         dispatch_mode: data.mode,
         selected_driver_id: data.mode === "manual" ? driverIds[0] : null,
       },

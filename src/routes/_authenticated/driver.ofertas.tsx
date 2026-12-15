@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { brl } from "@/lib/pf";
+import { offerAwaitingDriver } from "@/lib/freight-offers";
 import { readFavorites, routeKey } from "@/lib/driver-prefs";
 import { Clock, MessageCircle, Package, History } from "lucide-react";
 import { OfferRichCard } from "@/components/driver/offer-rich-card";
@@ -25,7 +26,7 @@ function DriverOffersRoute() {
   return pathname.replace(/\/$/, '') === '/driver/ofertas' ? <DriverOffers /> : <Outlet />;
 }
 
-type FilterKey = "novas" | "negociacao" | "expirando" | "favoritas" | "todas";
+type FilterKey = "novas" | "negociacao" | "favoritas" | "todas";
 
 function useFavorites(): string[] {
   const snapshot = useSyncExternalStore(
@@ -39,13 +40,10 @@ function useFavorites(): string[] {
   return useMemo(() => JSON.parse(snapshot) as string[], [snapshot]);
 }
 
-const EXPIRING_WINDOW_MS = 5 * 60 * 1000;
-
 function DriverOffers() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [userId, setUserId] = useState("");
-  const [now, setNow] = useState(Date.now());
   const [filter, setFilter] = useState<FilterKey>("novas");
   const [driverPos, setDriverPos] = useState<[number, number] | null>(null);
   const favorites = useFavorites();
@@ -69,8 +67,6 @@ function DriverOffers() {
       const { data: u } = await supabase.auth.getUser();
       if (u.user) setUserId(u.user.id);
     })();
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
   }, []);
 
   const q = useQuery({
@@ -128,34 +124,24 @@ function DriverOffers() {
   const all = q.data ?? [];
 
   const activeOffers = useMemo(
-    () =>
-      all.filter(
-        (item) =>
-          !item.offer.expires_at ||
-          new Date(item.offer.expires_at).getTime() > now,
-      ),
-    [all, now],
+    () => all.filter((item) => offerAwaitingDriver(item.offer)),
+    [all],
   );
 
   const counts = useMemo(() => {
     let novas = 0,
       negociacao = 0,
-      expirando = 0,
       favoritas = 0;
     for (const it of activeOffers) {
       if (it.offer.status === "negotiating") negociacao++;
       else {
         novas++;
-        if (it.offer.expires_at) {
-          const ms = new Date(it.offer.expires_at).getTime() - now;
-          if (ms > 0 && ms <= EXPIRING_WINDOW_MS) expirando++;
-        }
       }
       if (favorites.includes(routeKey(it.order?.origin_city, it.order?.destination_city)))
         favoritas++;
     }
-    return { novas, negociacao, expirando, favoritas, todas: all.length };
-  }, [activeOffers, now, favorites]);
+    return { novas, negociacao, favoritas, todas: activeOffers.length };
+  }, [activeOffers, favorites]);
 
   const items = useMemo(() => {
     if (filter === "todas") return activeOffers;
@@ -167,16 +153,11 @@ function DriverOffers() {
       return activeOffers.filter((i) =>
         favorites.includes(routeKey(i.order?.origin_city, i.order?.destination_city)),
       );
-    return activeOffers.filter((i) => {
-      if (i.offer.status !== "pending" || !i.offer.expires_at) return false;
-      const ms = new Date(i.offer.expires_at).getTime() - now;
-      return ms > 0 && ms <= EXPIRING_WINDOW_MS;
-    });
-}, [activeOffers, filter, now, favorites]);
+    return activeOffers;
+}, [activeOffers, filter, favorites]);
 
   const tabs: { key: FilterKey; label: string; count: number; tone?: string }[] = [
     { key: "novas", label: "Novas", count: counts.novas },
-    { key: "expirando", label: "Expirando", count: counts.expirando, tone: "text-red-500" },
     { key: "negociacao", label: "Em negociação", count: counts.negociacao, tone: "text-brand" },
     { key: "favoritas", label: "Favoritas", count: counts.favoritas, tone: "text-amber-500" },
     { key: "todas", label: "Todas", count: counts.todas },
@@ -229,13 +210,11 @@ function DriverOffers() {
         <div className="card-soft grid place-items-center p-12 text-center">
           <Package className="h-10 w-10 text-brand" />
           <p className="mt-3 text-sm text-muted-foreground">
-            {filter === "expirando"
-              ? "Nenhuma oferta prestes a expirar."
-              : filter === "negociacao"
-                ? "Nenhuma negociação aguardando resposta."
-                : filter === "favoritas"
-                  ? "Nenhuma oferta em rotas favoritas."
-                  : "Nenhuma oferta aguardando sua resposta."}
+            {filter === "negociacao"
+              ? "Nenhuma negociação aguardando resposta."
+              : filter === "favoritas"
+                ? "Nenhuma oferta em rotas favoritas."
+                : "Nenhuma oferta aguardando sua resposta."}
           </p>
         </div>
       ) : (
@@ -254,7 +233,6 @@ function DriverOffers() {
                   order={order as any}
                   pfCode={program?.pf_code ?? null}
                   isFav={isFav}
-                  now={now}
                   onOpenDetails={() =>
                     navigate({ to: "/driver/ofertas/$id", params: { id: offer.id } })
                   }

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { freightPublicationError, shouldResumeFreightReadOnly, type FreightPublicationFacts } from '../src/lib/freight-form-rules';
 import { buildFreightConfigurations, vehicleCategory } from '../src/lib/vehicle-antt';
 
-const valid: FreightPublicationFacts = { testMode: false, clientName: 'Cliente', workRequired: true, workId: 'obra', originError: null, destinationError: null, routeReady: true, configurationReady: true, bodyCompatible: true, calculationPending: false, clientAmount: 2500, driverAmount: 1800, applicableFloor: 1700, mode: 'automatic', driverId: '', minutes: 15 };
+const valid: FreightPublicationFacts = { testMode: false, clientName: 'Cliente', workRequired: true, workId: 'obra', originError: null, destinationError: null, routeReady: true, configurationReady: true, bodyCompatible: true, calculationPending: false, clientAmount: 2500, driverAmount: 1800, applicableFloor: 1700, mode: 'automatic', driverId: '' };
 describe('single-page freight rules', () => {
   test('resuming a published order with five offers never redispatches or demotes it', () => {
     expect(shouldResumeFreightReadOnly('awaiting_driver', null, 5)).toBe(true);

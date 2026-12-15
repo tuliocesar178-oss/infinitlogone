@@ -6,10 +6,8 @@ import { brl } from "@/lib/pf";
 import { haversineKm } from "@/lib/geo";
 import { RouteMiniMap, ExpandableRouteMap } from "@/components/driver/route-mini-map";
 import {
-  AlertTriangle,
   Check,
   ChevronRight,
-  Clock,
   Fuel,
   MapPin,
   MessageCircle,
@@ -89,7 +87,6 @@ export function OfferRichCard({
   order,
   pfCode,
   isFav,
-  now,
   onOpenDetails,
   onOpenChat,
   onNegotiate,
@@ -101,7 +98,6 @@ export function OfferRichCard({
   order: Order | undefined;
   pfCode: string | null;
   isFav: boolean;
-  now: number;
   onOpenDetails: () => void;
   onOpenChat: () => void;
   onNegotiate: () => void;
@@ -124,19 +120,6 @@ export function OfferRichCard({
         : null;
   const etaMinutes =
     order?.estimated_minutes ?? (distanceKm ? Math.round(distanceKm) : null); // ~60 km/h → min≈km
-
-  // Countdown + progresso
-  const expMs = offer.expires_at ? new Date(offer.expires_at).getTime() - now : null;
-  const isExpired = expMs !== null && expMs <= 0;
-  const totalWindow =
-    offer.expires_at && offer.created_at
-      ? new Date(offer.expires_at).getTime() - new Date(offer.created_at).getTime()
-      : null;
-  const progressPct =
-    totalWindow && expMs !== null
-      ? Math.max(0, Math.min(100, (expMs / totalWindow) * 100))
-      : null;
-  const urgent = expMs !== null && expMs > 0 && expMs < 5 * 60_000;
 
   const priority = (order?.priority ?? "").toLowerCase();
   const prio = PRIORITY[priority];
@@ -168,9 +151,6 @@ export function OfferRichCard({
           if (result?.reason === "already_assigned") {
             throw new Error("Esta rota já foi aceita por outro motorista.");
           }
-          if (result?.reason === "offer_expired") {
-            throw new Error("Esta oferta expirou.");
-          }
           throw new Error("Esta rota não está mais disponível.");
         }
 
@@ -195,11 +175,7 @@ export function OfferRichCard({
   if (!order) return null;
 
   return (
-    <div
-      className={`card-soft overflow-hidden ${
-        urgent ? "border-red-500/60 ring-2 ring-red-500/20" : ""
-      }`}
-    >
+    <div className="card-soft overflow-hidden">
       {/* Header */}
       <div className="bg-surface px-6 py-4">
         <div className="flex items-center justify-between">
@@ -207,12 +183,6 @@ export function OfferRichCard({
             <div className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
               Nova oferta
             </div>
-            {offer.expires_at && (
-              <div className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest ${urgent ? "text-red-500 animate-pulse" : "text-muted-foreground"}`}>
-                <Clock className="h-3 w-3" />
-                <CountdownLabel expiresAt={offer.expires_at} now={now} />
-              </div>
-            )}
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
             <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -392,12 +362,6 @@ export function OfferRichCard({
         </div>
       )}
 
-      {isExpired && (
-        <div className="flex items-center gap-2 border-b border-border/60 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-600">
-          <AlertTriangle className="h-3.5 w-3.5" /> Oferta expirada
-        </div>
-      )}
-
       {offer.status === "negotiating" && !pendingCounteroffer && (
         <div className="flex items-center gap-2 border-b border-border/60 bg-brand/5 px-4 py-2 text-xs font-semibold text-brand">
           <MessageCircle className="h-3.5 w-3.5" /> Aguardando resposta da logística
@@ -444,21 +408,21 @@ export function OfferRichCard({
       {/* Ações */}
       {!pendingCounteroffer && <div className="flex gap-3 p-4 bg-surface">
         <button
-          disabled={!!busy || isExpired || offer.status === "negotiating"}
+          disabled={!!busy || offer.status === "negotiating"}
           onClick={() => respond("decline")}
           className="flex-1 rounded-2xl border border-border bg-background py-4 text-sm font-bold uppercase tracking-widest hover:bg-accent disabled:opacity-40"
         >
           <X className="h-4 w-4" /> Recusar
         </button>
         <button
-          disabled={!!busy || isExpired || offer.status === "negotiating"}
+          disabled={!!busy || offer.status === "negotiating"}
           onClick={onNegotiate}
           className="flex-1 rounded-2xl border border-brand bg-background py-4 text-sm font-bold uppercase tracking-widest text-brand hover:bg-brand/5 disabled:opacity-40"
         >
           <MessageCircle className="h-4 w-4" /> Negociar
         </button>
         <button
-          disabled={!!busy || isExpired || offer.status === "negotiating"}
+          disabled={!!busy || offer.status === "negotiating"}
           onClick={() => respond("accept")}
           className="flex-[1.5] rounded-2xl bg-brand py-4 text-sm font-black uppercase tracking-widest text-brand-foreground shadow-lg shadow-brand/20 hover:opacity-90 disabled:opacity-40"
         >
@@ -482,20 +446,6 @@ export function OfferRichCard({
       </div>
     </div>
   );
-}
-
-function CountdownLabel({ expiresAt, now }: { expiresAt: string; now: number }) {
-  const ms = new Date(expiresAt).getTime() - now;
-  if (ms <= 0) return <span className="text-red-200">Expirada</span>;
-  const total = Math.floor(ms / 1000);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const label =
-    h > 0
-      ? `${h}h ${String(m).padStart(2, "0")}m`
-      : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-  return <span>{label}</span>;
 }
 
 function MicroKPI({

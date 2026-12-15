@@ -3,8 +3,6 @@ import { dispatchOrderToEligibleDrivers } from "@/lib/dispatch.functions";
 export type PublishOptions = {
   /** Valor ofertado ao motorista (R$) */
   price: number;
-  /** Validade da oferta em minutos */
-  minutes: number;
   /** Tipo de veículo exigido (opcional) */
   vehicleType?: string | null;
   /** Capacidade mínima exigida em kg (opcional) */
@@ -23,6 +21,6 @@ export async function sendOffersToEligibleDrivers(
   orderId: string,
   opts: PublishOptions,
 ): Promise<number> {
-  const result = await dispatchOrderToEligibleDrivers({ data: { order_id: orderId, price: opts.price, minutes: opts.minutes, mode: "automatic" } });
+  const result = await dispatchOrderToEligibleDrivers({ data: { order_id: orderId, price: opts.price, mode: "automatic" } });
   return result.count;
 }

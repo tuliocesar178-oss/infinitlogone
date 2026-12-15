@@ -7,7 +7,7 @@ import { RouteMiniMap } from "@/components/driver/route-mini-map";
 import { brl } from "@/lib/pf";
 import { haversineKm } from "@/lib/geo";
 import { 
-  Clock, MapPin, Navigation, Package, Truck, Weight, X, 
+  MapPin, Navigation, Package, Truck, Weight,
   ChevronLeft, Calendar, Info, Phone, AlertCircle, TrendingUp,
   Map as MapIcon
 } from "lucide-react";
@@ -27,15 +27,12 @@ function DriverOfferDetailsPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const [driverPos, setDriverPos] = useState<[number, number] | null>(null);
-  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
       (pos) => setDriverPos([pos.coords.longitude, pos.coords.latitude]),
       () => console.log("Geo failed")
     );
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
   }, []);
 
   const { data, isLoading } = useQuery({
@@ -57,7 +54,7 @@ function DriverOfferDetailsPage() {
   }, [driverPos, data?.order]);
 
   if (isLoading) return <div className="grid h-screen place-items-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div></div>;
-  if (!data?.offer || !data?.order) return <div className="p-10 text-center font-bold">Oferta não encontrada ou já expirada.</div>;
+  if (!data?.offer || !data?.order) return <div className="p-10 text-center font-bold">Oferta não encontrada ou já encerrada.</div>;
 
   const { offer, order } = data;
   const gross = Number(offer.offered_price || 0);
@@ -82,9 +79,6 @@ function DriverOfferDetailsPage() {
           if (result?.reason === "already_assigned") {
             throw new Error("Esta rota já foi aceita por outro motorista.");
           }
-          if (result?.reason === "offer_expired") {
-            throw new Error("Esta oferta expirou.");
-          }
           throw new Error("Esta rota não está mais disponível.");
         }
 
@@ -99,9 +93,6 @@ function DriverOfferDetailsPage() {
       navigate({ to: "/driver/ofertas" });
     }
   }
-
-  const expMs = offer.expires_at ? new Date(offer.expires_at).getTime() - now : null;
-  const isExpired = expMs !== null && expMs <= 0;
 
   return (
     <div className="relative flex min-h-screen flex-col bg-background pb-32 overflow-x-hidden">
@@ -171,14 +162,6 @@ function DriverOfferDetailsPage() {
             )}
           </div>
 
-          {offer.expires_at && (
-            <div className="text-right">
-              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Expira em</div>
-              <div className={`text-xl font-black font-mono tracking-tight ${expMs && expMs < 60000 ? "text-red-500 animate-pulse" : "text-foreground"}`}>
-                <CountdownLabel expiresAt={offer.expires_at} now={now} />
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Resumo Rápido */}
@@ -290,28 +273,17 @@ function DriverOfferDetailsPage() {
       <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center gap-4 bg-background/80 px-6 py-8 backdrop-blur-xl border-t border-border/40 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
         <button 
           onClick={() => respond("decline")}
-          disabled={isExpired}
           className="flex-1 rounded-3xl border-2 border-border bg-background py-5 text-sm font-black tracking-widest uppercase hover:bg-accent disabled:opacity-40 transition-all active:scale-95"
         >
           Recusar
         </button>
         <button 
           onClick={() => respond("accept")}
-          disabled={isExpired}
           className="flex-[2] rounded-3xl bg-brand py-5 text-sm font-black tracking-widest uppercase text-white shadow-2xl shadow-brand/30 hover:opacity-95 disabled:opacity-40 transition-all active:scale-95 flex items-center justify-center gap-2"
         >
-          {isExpired ? "Oferta Expirada" : <>Aceitar Frete <Truck className="h-4 w-4" /></>}
+          Aceitar Frete <Truck className="h-4 w-4" />
         </button>
       </div>
     </div>
   );
-}
-
-function CountdownLabel({ expiresAt, now }: { expiresAt: string; now: number }) {
-  const ms = new Date(expiresAt).getTime() - now;
-  if (ms <= 0) return <span>00:00</span>;
-  const total = Math.floor(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return <span>{String(m).padStart(2, "0")}:{String(s).padStart(2, "0")}</span>;
 }

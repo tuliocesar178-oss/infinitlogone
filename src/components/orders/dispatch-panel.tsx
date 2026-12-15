@@ -16,7 +16,6 @@ type DispatchMode = "automatic" | "manual";
 export function DispatchPanel({ order, onSent }: { order: any; onSent: () => void }) {
   const dispatch = useServerFn(dispatchOrderToEligibleDrivers);
   const [price, setPrice] = useState<number>(order.driver_amount ?? 0);
-  const [minutes, setMinutes] = useState(15);
   const [sending, setSending] = useState(false);
   const [mode, setMode] = useState<DispatchMode>("automatic");
   const [driverId, setDriverId] = useState("");
@@ -63,7 +62,6 @@ export function DispatchPanel({ order, onSent }: { order: any; onSent: () => voi
         data: {
           order_id: order.id,
           price,
-          minutes,
           mode,
           driver_id: mode === "manual" ? driverId : undefined,
         },
@@ -188,7 +186,7 @@ export function DispatchPanel({ order, onSent }: { order: any; onSent: () => voi
         </div>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-3">
+      <div className="mb-4">
         <label className="text-xs text-muted-foreground">
           Valor ao motorista (R$)
           <input
@@ -199,17 +197,7 @@ export function DispatchPanel({ order, onSent }: { order: any; onSent: () => voi
             className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none"
           />
         </label>
-        <label className="text-xs text-muted-foreground">
-          Prazo para aceite (min)
-          <input
-            type="number"
-            min="1"
-            max="1440"
-            value={minutes}
-            onChange={(event) => setMinutes(Number(event.target.value))}
-            className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none"
-          />
-        </label>
+        <p className="mt-2 text-xs text-muted-foreground">A oferta não expira por tempo.</p>
       </div>
 
       <Button
@@ -232,7 +220,7 @@ export function DispatchPanel({ order, onSent }: { order: any; onSent: () => voi
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Prazo para aceite: {minutes} minuto(s). O valor informado é destinado ao motorista.
+            A oferta permanece disponível sem prazo. O valor informado é destinado ao motorista.
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={sending}>Voltar</Button>

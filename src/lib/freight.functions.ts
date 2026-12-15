@@ -6,7 +6,6 @@ const schema = z.object({
   program_id: z.string().uuid(),
   driver_id: z.string().uuid(),
   price: z.number().positive().max(10_000_000),
-  expires_minutes: z.number().int().min(1).max(1440).default(15),
 });
 
 /**
@@ -29,7 +28,7 @@ export const sendProgramToDriver = createServerFn({ method: "POST" })
       _program_id: data.program_id,
       _driver_id: data.driver_id,
       _price: data.price,
-      _expires_minutes: data.expires_minutes,
+      _expires_minutes: null,
     });
     if (error) throw new Error(error.message);
     return { offer_id: offerId as string };

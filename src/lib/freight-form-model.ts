@@ -83,7 +83,6 @@ export type FreightForm = {
   cargo_package_type: string;
   cargo_dimensions: string;
   operation_type: string;
-  offer_minutes: string;
   // ANTT
   antt_cargo_class: string;
   antt_contract_type: string;
@@ -113,7 +112,6 @@ export const EMPTY_FREIGHT_FORM: FreightForm = {
   req_vehicle_type: "", req_body_type: "", req_capacity_kg: "", req_axles: "",
   helpers_required: "nao", helpers_count: "", tracking_required: "sim", special_requirements: "",
   cargo_product: "", cargo_package_type: "", cargo_dimensions: "", operation_type: "",
-  offer_minutes: "15",
   antt_cargo_class: "carga_geral", antt_contract_type: "composicao",
   antt_operation_type: "lotacao", antt_high_performance: "nao", margin_amount: "",
 };

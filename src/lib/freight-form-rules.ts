@@ -14,7 +14,6 @@ export interface FreightPublicationFacts {
   applicableFloor: number | null;
   mode: 'automatic' | 'manual';
   driverId: string;
-  minutes: number;
 }
 /** Same production guards, evaluated together instead of at wizard steps. */
 export function freightPublicationError(facts: FreightPublicationFacts): string | null {
@@ -32,7 +31,6 @@ export function freightPublicationError(facts: FreightPublicationFacts): string 
   if (!Number.isFinite(facts.driverAmount) || facts.driverAmount <= 0) return 'Informe o valor destinado ao motorista antes de publicar.';
   if (facts.applicableFloor != null && facts.driverAmount < facts.applicableFloor) return 'Valor do motorista abaixo do piso mínimo ANTT. Ajuste o valor do motorista ou reclassifique a operação.';
   if (facts.mode === 'manual' && !facts.driverId) return 'Selecione um motorista para a distribuição manual.';
-  if (!Number.isInteger(facts.minutes) || facts.minutes < 1 || facts.minutes > 1440) return 'Prazo para aceite deve estar entre 1 e 1440 minutos.';
   return null;
 }
 

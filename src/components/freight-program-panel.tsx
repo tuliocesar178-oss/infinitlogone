@@ -141,7 +141,6 @@ export function FreightProgramPanel({ order }: { order: any }) {
           program_id: q.data.program.id,
           driver_id: driverId,
           price: Number(form.freight_value),
-          expires_minutes: 15,
         },
       });
       toast.success("Programação enviada ao motorista");

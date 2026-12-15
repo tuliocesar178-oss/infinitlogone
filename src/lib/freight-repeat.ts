@@ -99,7 +99,6 @@ export function orderToReusableFreight(order: RepeatSourceOrder): ReusableFreigh
     req_capacity_kg: text(order.required_capacity_kg), req_axles: text(order.required_axles ?? order.antt_axles),
     helpers_required: order.helpers_required ? 'sim' : 'nao', helpers_count: text(order.helpers_count),
     tracking_required: order.tracking_required === false ? 'nao' : 'sim', special_requirements: text(order.special_requirements),
-    offer_minutes: text(order.offer_expires_minutes) || EMPTY_FREIGHT_FORM.offer_minutes,
     antt_cargo_class: text(order.antt_cargo_class) || EMPTY_FREIGHT_FORM.antt_cargo_class,
     antt_contract_type: text(order.antt_contract_type) || EMPTY_FREIGHT_FORM.antt_contract_type,
     antt_high_performance: order.antt_high_performance ? 'sim' : 'nao',

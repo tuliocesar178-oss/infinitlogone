@@ -330,7 +330,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
     try {
       const testMode = await readTestMode();
       if (publish) {
-        const problem = freightPublicationError({ testMode, clientName: f.client_name, workRequired: works.length > 0, workId: selectedWorkId, originError: addressError(origin), destinationError: addressError(destination), routeReady: Boolean(routeInfo), configurationReady: hasEffectiveConfiguration(), bodyCompatible: isBodyCompatible(selectedVehicle, f.req_body_type), calculationPending: selectedCalculation.isFetching, clientAmount: clientFreightValue, driverAmount: negotiated, applicableFloor: antt?.applicable ? antt.minimum_freight : null, mode: distribution, driverId, minutes: Number(f.offer_minutes) });
+        const problem = freightPublicationError({ testMode, clientName: f.client_name, workRequired: works.length > 0, workId: selectedWorkId, originError: addressError(origin), destinationError: addressError(destination), routeReady: Boolean(routeInfo), configurationReady: hasEffectiveConfiguration(), bodyCompatible: isBodyCompatible(selectedVehicle, f.req_body_type), calculationPending: selectedCalculation.isFetching, clientAmount: clientFreightValue, driverAmount: negotiated, applicableFloor: antt?.applicable ? antt.minimum_freight : null, mode: distribution, driverId });
         if (problem) throw new Error(problem);
       } else if (!testMode) {
         for (const type of ['origin','destination'] as const) {
@@ -438,7 +438,6 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
         other_costs: num(f.other_costs),
         driver_amount: num(f.driver_price),
         client_amount: num(f.price),
-        offer_expires_minutes: f.offer_minutes ? Number(f.offer_minutes) : 15,
         // Contatos
         pickup_contact_name: f.pickup_contact || null,
         pickup_phone: f.pickup_phone || f.pickup_whatsapp || null,
@@ -563,7 +562,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
 
       let offersSent = 0;
       if (canOffer) {
-        const sent = await dispatch({ data: { order_id: order.id, price: negotiated, minutes: Number(f.offer_minutes), mode: distribution, ...(distribution === 'manual' ? { driver_id: driverId } : {}) } });
+        const sent = await dispatch({ data: { order_id: order.id, price: negotiated, mode: distribution, ...(distribution === 'manual' ? { driver_id: driverId } : {}) } });
         offersSent = sent.count;
         await supabase.from("order_events").insert({
           order_id: order.id, event_type: "order_published",

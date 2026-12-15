@@ -71,12 +71,10 @@ export function OfferDetails({
   offer,
   order,
   program,
-  now,
 }: {
   offer: Offer;
   order: Order;
   program: Program | null;
-  now: number;
 }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState<null | "accept" | "decline">(null);
@@ -92,8 +90,6 @@ export function OfferDetails({
   }, []);
 
   const gross = Number(offer.offered_price ?? 0);
-  const expMs = offer.expires_at ? new Date(offer.expires_at).getTime() - now : null;
-  const isExpired = expMs !== null && expMs <= 0;
 
   async function respond(action: "accept" | "decline") {
     setBusy(action);
@@ -189,14 +185,6 @@ export function OfferDetails({
               <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Valor do frete</div>
               <div className="text-4xl font-black tracking-tight text-brand">{brl(gross)}</div>
             </div>
-            {offer.expires_at && (
-              <div className="text-right">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Expira em</div>
-                <div className={`text-lg font-mono font-bold ${expMs && expMs < 30000 ? "text-red-500" : expMs && expMs < 60000 ? "text-amber-500" : "text-foreground"}`}>
-                  <CountdownLabel expiresAt={offer.expires_at} now={now} />
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Quick Stats */}
@@ -286,14 +274,14 @@ export function OfferDetails({
           <div className="flex gap-3">
             <button 
               onClick={() => respond("decline")}
-              disabled={!!busy || isExpired}
+              disabled={!!busy}
               className="flex-1 rounded-2xl border border-border bg-background py-4 text-sm font-bold uppercase tracking-widest hover:bg-accent disabled:opacity-40"
             >
               Recusar
             </button>
             <button 
               onClick={() => respond("accept")}
-              disabled={!!busy || isExpired}
+              disabled={!!busy}
               className="flex-[2] rounded-2xl bg-brand py-4 text-sm font-black uppercase tracking-widest text-brand-foreground shadow-lg shadow-brand/20 hover:opacity-90 disabled:opacity-40"
             >
               {busy === "accept" ? "Aceitando..." : "Aceitar Frete"}
@@ -357,15 +345,6 @@ function CheckItem({ label, checked }: { label: string; checked?: boolean }) {
       </span>
     </div>
   );
-}
-
-function CountdownLabel({ expiresAt, now }: { expiresAt: string; now: number }) {
-  const ms = new Date(expiresAt).getTime() - now;
-  if (ms <= 0) return <span className="text-red-500">Expirado</span>;
-  const total = Math.floor(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return <span>{String(m).padStart(2, "0")}:{String(s).padStart(2, "0")}</span>;
 }
 
 function formatDuration(min: number) {

@@ -171,7 +171,7 @@ function DriverProfile() {
           <span className="grid h-9 w-9 place-items-center rounded-full bg-surface-2"><Clock className="h-4 w-4 text-muted-foreground" /></span>
           <div className="flex-1">
             <div className="text-sm font-semibold">Histórico de ofertas</div>
-            <div className="text-xs text-muted-foreground">Aceitas, recusadas e expiradas.</div>
+            <div className="text-xs text-muted-foreground">Ofertas já encerradas.</div>
           </div>
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </Link>

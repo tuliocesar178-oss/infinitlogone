@@ -145,7 +145,7 @@ export async function deliverNotification(notificationId: string) {
         const { data: offer } = await offerQuery.maybeSingle();
         authorized = driver && registration.data?.approval_status==='active' && !registration.data.deleted_at && !order.driver_id &&
           ["created", "preparing", "awaiting_driver", "negotiating"].includes(order.status) &&
-          !!offer && ["pending", "negotiating"].includes(offer.status) && (!offer.expires_at || Date.parse(offer.expires_at) > Date.now());
+          !!offer && ["pending", "negotiating"].includes(offer.status);
         url = typeof offer?.id === "string" ? `/driver/ofertas/${offer.id}` : "/driver/ofertas";
         if (authorized) {
           const { data: details } = await db.from("orders")

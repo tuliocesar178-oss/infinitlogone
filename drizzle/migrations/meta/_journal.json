@@ -246,6 +246,13 @@
       "when": 1796779176102,
       "tag": "0034_freight_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797298282102,
+      "tag": "0035_freight_offers_without_acceptance_deadline",
+      "breakpoints": true
     }
   ]
 }

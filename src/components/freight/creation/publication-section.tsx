@@ -18,7 +18,7 @@ export function PublicationSection() {
     </RadioGroup>
     {c.distribution === 'automatic' ? <p className="mt-4 text-sm text-muted-foreground">{c.driversQuery.isLoading ? 'Consultando motoristas…' : `${c.driversQuery.data?.length ?? 0} motoristas aprovados e disponíveis na lista atual.`}</p> : <DriverSelector />}
     {c.driversQuery.isError && <p role="alert" className="mt-3 text-sm text-destructive">Não foi possível consultar os motoristas. <Button variant="link" onClick={() => void c.driversQuery.refetch()}>Atualizar lista</Button></p>}
-    <div className="mt-5 max-w-sm"><TextField label="Prazo para aceite (min)" type="number" min="1" max="1440" value={c.f.offer_minutes} onChange={v => c.set('offer_minutes', v)} /></div>
+    <p className="mt-5 text-sm text-muted-foreground">A oferta permanece disponível até ser aceita, recusada pelo motorista ou cancelada pela operação.</p>
     <dl className="mt-6 grid grid-cols-1 gap-5 border-t border-border pt-5 sm:grid-cols-2 xl:grid-cols-4">
       <SummaryValue label="Cliente / obra" value={[c.f.company || c.f.client_name, c.selectedWork?.name].filter(Boolean).join(' · ')} />
       <SummaryValue label="Rota" value={[c.origin.city, c.destination.city].filter(Boolean).join(' → ')} />
@@ -39,7 +39,7 @@ function DriverSelector() {
 export function PublicationBar() {
   const c = useFreightForm();
   const [confirm, setConfirm] = useState(false);
-  const ready = [Boolean(c.f.client_name.trim()), !c.works.length || Boolean(c.selectedWorkId), !addressError(c.origin), !addressError(c.destination), Boolean(c.routeInfo), Boolean(c.selectedVehicle && c.anttAxles), isBodyCompatible(c.selectedVehicle, c.f.req_body_type), !c.anttLoading, Boolean(c.clientFreightValue > 0 && c.negotiated > 0 && !c.belowFloor), c.distribution !== 'manual' || Boolean(c.driverId), Number.isInteger(Number(c.f.offer_minutes)) && Number(c.f.offer_minutes) >= 1 && Number(c.f.offer_minutes) <= 1440];
+  const ready = [Boolean(c.f.client_name.trim()), !c.works.length || Boolean(c.selectedWorkId), !addressError(c.origin), !addressError(c.destination), Boolean(c.routeInfo), Boolean(c.selectedVehicle && c.anttAxles), isBodyCompatible(c.selectedVehicle, c.f.req_body_type), !c.anttLoading, Boolean(c.clientFreightValue > 0 && c.negotiated > 0 && !c.belowFloor), c.distribution !== 'manual' || Boolean(c.driverId)];
   const progress = Math.round(ready.filter(Boolean).length / ready.length * 100);
   return <>
     <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 py-3 shadow-elevated lg:left-64">
@@ -49,7 +49,7 @@ export function PublicationBar() {
       </div>
     </footer>
     <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent><DialogHeader><DialogTitle>Confirmar publicação do frete</DialogTitle><DialogDescription>{c.distribution === 'manual' ? 'A oferta será enviada somente ao motorista selecionado.' : 'A oferta será enviada aos motoristas elegíveis, conforme as regras atuais.'}</DialogDescription></DialogHeader>
-      <dl className="grid grid-cols-2 gap-4"><SummaryValue label="Cliente" value={c.f.client_name} /><SummaryValue label="Configuração" value={c.selectedVehicle?.label ?? ''} /><SummaryValue label="Valor comercial" value={brl(c.clientFreightValue)} /><SummaryValue label="Pagamento do motorista" value={brl(c.negotiated)} /><SummaryValue label="Distância rodoviária" value={c.routeInfo ? `${c.routeInfo.distance_km} km` : 'Pendente'} /><SummaryValue label="Prazo para aceite" value={`${c.f.offer_minutes} min`} /></dl>
+      <dl className="grid grid-cols-2 gap-4"><SummaryValue label="Cliente" value={c.f.client_name} /><SummaryValue label="Configuração" value={c.selectedVehicle?.label ?? ''} /><SummaryValue label="Valor comercial" value={brl(c.clientFreightValue)} /><SummaryValue label="Pagamento do motorista" value={brl(c.negotiated)} /><SummaryValue label="Distância rodoviária" value={c.routeInfo ? `${c.routeInfo.distance_km} km` : 'Pendente'} /><SummaryValue label="Disponibilidade da oferta" value="Sem prazo para aceite" /></dl>
       <DialogFooter><Button variant="outline" disabled={c.saving} onClick={() => setConfirm(false)}>Revisar</Button><Button disabled={c.saving} onClick={() => { setConfirm(false); void c.save(true); }}><Check className="h-4 w-4" />Confirmar e publicar</Button></DialogFooter>
     </DialogContent></Dialog>
   </>;

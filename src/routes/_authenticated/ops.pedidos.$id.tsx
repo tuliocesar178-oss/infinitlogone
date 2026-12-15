@@ -306,13 +306,12 @@ function OfferPanel({ order, onChanged }: { order: any; onChanged: () => void })
         toast.warning("Nenhum motorista disponível no momento.");
         return;
       }
-      const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
       const rows = drivers.map((d) => ({
         order_id: order.id,
         driver_id: d.user_id,
         // Valor ofertado ao motorista (nunca o valor negociado com o cliente)
         offered_price: order.driver_amount ?? 0,
-        expires_at: expiresAt,
+        expires_at: null,
       }));
       const { error: oErr } = await supabase.from("freight_offers").insert(rows);
       if (oErr) throw oErr;
