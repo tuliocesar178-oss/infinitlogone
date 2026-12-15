@@ -5,7 +5,7 @@ import vanderleiaAsset from '@/assets/vanderleia-infinitlog.png.asset.json';
 export function VehicleIllustration({ name }: { name: string }) {
   const category = vehicleCategory(name);
   const value = name.toLocaleLowerCase('pt-BR');
-  if (value.startsWith('vanderleia') || value.startsWith('carreta')) {
+  if (value.startsWith('vanderleia') || value.startsWith('carreta') || /^(truck|bi[ -]?truck)$/.test(value)) {
     return <img src={vanderleiaAsset.url} alt={`Ilustração de ${name}`} width={1774} height={887}
       loading="lazy" className="h-14 w-28 shrink-0 object-contain" />;
   }
