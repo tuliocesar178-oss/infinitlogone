@@ -1,5 +1,10 @@
 # Roadmap
 
+## Motoristas online no cadastro (15/12)
+- [x] Inicialização online/disponível em todos os cadastros novos, sem alterar aprovação ou motoristas existentes
+- [x] Convites e edições não sobrescrevem disponibilidade manual
+- [x] Teste transacional: cadastro online com aprovação pendente; edição preserva offline; dados de teste desfeitos. 11 testes de cadastro/disponibilidade passaram
+
 ## Painel Operacional unificado (14/12)
 - [x] Um único acesso no menu; Torre e Dashboard redirecionam para o painel (perfis com acesso ao painel)
 - [x] Visão geral (12 indicadores clicáveis), mapa com filtros e ampliação, quadro de 10 etapas com filtros, alertas por prioridade, indicadores gerenciais com período, atalhos, áreas recolhíveis, Modo TV

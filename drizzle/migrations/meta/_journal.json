@@ -253,6 +253,13 @@
       "when": 1797298282102,
       "tag": "0035_freight_offers_without_acceptance_deadline",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797298503166,
+      "tag": "0036_new_drivers_start_online",
+      "breakpoints": true
     }
   ]
 }

@@ -63,8 +63,6 @@ export const inviteDriver = createServerFn({ method: "POST" })
         city: data.city ?? null,
         state: data.state ?? null,
         email: data.email,
-        status: "offline",
-        availability: "offline",
         financial_status: "ativo",
       },
       { onConflict: "user_id" },
