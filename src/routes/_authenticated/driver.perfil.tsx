@@ -5,12 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { AVAILABILITY, labelOf } from "@/lib/pf";
 import { applyTheme, readTheme, type ThemeMode } from "@/lib/driver-prefs";
-import { AlertTriangle, Bell, ChevronRight, Clock, LogOut, MapPin, Moon, Phone, Star, Sun, Truck, UserRound } from "lucide-react";
+import { AlertTriangle, Bell, ChevronRight, Clock, LogOut, MapPin, Moon, Phone, Star, Sun, UserRound } from "lucide-react";
 import { NotificationSettings } from "@/components/notification-settings";
 import { DRIVER_COLUMNS } from "@/lib/driver-columns";
 import { useDriverAvailability } from '@/hooks/use-driver-availability';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { MyVehicleCard } from '@/components/driver/my-vehicle-card';
 
 export const Route = createFileRoute("/_authenticated/driver/perfil")({
   head: () => ({ meta: [{ title: "Perfil e notificações do motorista — InfinitLog" }, { name: "description", content: "Perfil do motorista e preferências de notificações no celular." }, { property: "og:title", content: "Perfil do motorista — InfinitLog" }, { property: "og:description", content: "Preferências e notificações do dispositivo do motorista." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -34,13 +35,12 @@ function DriverProfile() {
     enabled: !!userId,
     queryKey: ["driver-profile-page", userId],
     queryFn: async () => {
-      const [{ data: profile }, { data: driver }, { data: vehicle }, { data: notifs }] = await Promise.all([
+      const [{ data: profile }, { data: driver }, { data: notifs }] = await Promise.all([
         supabase.from("profiles").select("full_name, phone, avatar_url").eq("id", userId).maybeSingle(),
         supabase.from("drivers").select(DRIVER_COLUMNS as "*").eq("user_id", userId).maybeSingle(),
-        supabase.from("vehicles").select("plate, brand, model, vehicle_type, color").eq("owner_driver_id", userId).limit(1).maybeSingle(),
         supabase.from("notifications").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(10),
       ]);
-      return { profile, driver, vehicle, notifs: notifs ?? [] };
+      return { profile, driver, notifs: notifs ?? [] };
     },
   });
 
@@ -53,7 +53,6 @@ function DriverProfile() {
 
   const p = q.data?.profile;
   const d = q.data?.driver;
-  const v = q.data?.vehicle;
   const notifs = q.data?.notifs ?? [];
 
   return (
@@ -102,20 +101,10 @@ function DriverProfile() {
 
       <section className="card-soft p-5">
         <SectionTitle>Meu veículo</SectionTitle>
-        {v ? (
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2">
-              <Truck className="h-5 w-5 text-muted-foreground" />
-            </span>
-            <div>
-              <div className="font-semibold">{v.plate} · {v.brand ?? ""} {v.model ?? ""}</div>
-              <div className="text-xs text-muted-foreground">
-                {v.vehicle_type ?? "—"}{v.color ? ` · ${v.color}` : ""}
-              </div>
-            </div>
-          </div>
+        {userId && q.isSuccess ? (
+          <MyVehicleCard userId={userId} currentVehicleId={d?.current_vehicle_id} />
         ) : (
-          <div className="text-sm text-muted-foreground">Nenhum veículo vinculado ao seu cadastro.</div>
+          <div className="h-40 animate-pulse rounded-2xl bg-muted" role="status" aria-label="Carregando veículo" />
         )}
       </section>
 

@@ -17,8 +17,6 @@
 - Compare freight vehicle configurations using registered axle/capacity/bodywork data and the existing ANTT engine; registered data wins, else the standard-configuration table in src/lib/vehicle-antt.ts; unknown names stay unpriced. Price all cards from one batched read. Persist the chosen configuration and calculation snapshot in existing order fields/events.
 - Use authenticated driver-owned Mapbox Directions server functions and Turf road projection for web navigation; sync existing telemetry fields without changing freight status, and treat browser background GPS as best-effort rather than native navigation.
 - Keep NavigationView connected to useNavigation and lazy-load NavigationMap; a second standalone navigation engine bypasses authenticated directions, telemetry and shared destination rules.
-- Keep navigation source and casing/line layer identities stable, restoring each independently on style.load and fitting new routes after style readiness; this prevents missing or duplicate road geometry.
-- Convert semantic CSS colors to browser-resolved sRGB before passing them to Mapbox paint properties, and restore missing layers at idle when style.load precedes readiness; Mapbox does not parse OKLCH tokens.
 - Share structured freight address validation between creation and editing, persist it beside existing coordinates, and invalidate changed-route snapshots in a database trigger; all consumers retain the same endpoint fields.
 - Postal warnings are separate from operational address validation; Mapbox suggestions preserve typed CEP and manual validation only updates the point. Creation, editing and dispatch reuse authenticated confirmed-point Directions; planned route distance never populates recorded mileage.
 - Deliver mobile push from persisted notification events through an authenticated event-driven server route, rechecking current recipient access and per-device preferences; per-event/device claims prevent duplicate transport, and browser clients cannot insert notification events or modify delivery metadata.
@@ -47,3 +45,4 @@
 - Staff change client passwords only via an authenticated server function on the linked Auth account (client-only role targets), auditing results without secrets; never create accounts there.
 - Tracking delivery evidence resolves order-scoped private storage paths into short-lived signed URLs only after the validated tracking lookup; never render raw paths or make the bucket public.
 - Freight creation shares one controller and field sections; see src/components/freight/AGENTS.md for persistence boundaries.
+- Vehicle photos: private vehicles.photo_path set only by set_vehicle_photo, shown via signed URLs; triggers copy the driver's vehicle into orders.vehicle_id, the sole client source.

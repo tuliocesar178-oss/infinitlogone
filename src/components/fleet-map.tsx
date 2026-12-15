@@ -17,6 +17,7 @@ export type FleetVehicle = {
   driverName?: string | null;
   driverPhone?: string | null;
   photoUrl?: string | null;
+  photoPath?: string | null;
   order?: {
     id: string;
     tracking_code: string;

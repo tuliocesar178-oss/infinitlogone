@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { VehiclePhoto } from "@/components/vehicle-photo";
 import { supabase } from "@/integrations/supabase/client";
 import { VehicleForm } from "@/components/vehicle-form";
 import { VehicleDocuments } from "@/components/vehicle-documents";
@@ -59,13 +60,7 @@ function VehicleDetail() {
         <>
           {/* Header card */}
           <div className="card-soft mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-            {v.photo_url ? (
-              <img src={v.photo_url} alt="" className="h-24 w-36 rounded-2xl object-cover" />
-            ) : (
-              <span className="grid h-24 w-36 place-items-center rounded-2xl bg-surface-2">
-                <Truck className="h-8 w-8 text-muted-foreground" />
-              </span>
-            )}
+            <VehiclePhoto vehicleId={v.id} path={v.photo_path} url={v.photo_url} alt={`Foto do veículo ${v.plate ?? ""}`} fit="contain" caption className="h-32 w-48 shrink-0 rounded-2xl" />
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="text-xl font-semibold uppercase tracking-wide">{v.plate}</div>

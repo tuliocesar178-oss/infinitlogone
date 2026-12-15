@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Send, MapPin, Package, User, XCircle } from "lucide-react";
+import { ArrowLeft, Send, MapPin, Package, Truck, User, XCircle } from "lucide-react";
+import { OrderDriverVehicle } from "@/components/ops/order-driver-vehicle";
 import { toast } from "sonner";
 import { STATUS_LABEL } from "@/lib/order-status";
 import { ShareTracking } from "@/components/share-tracking";
@@ -199,6 +200,10 @@ function OrderDetail() {
                   <Info k="Endereço da obra" v={order.work ? workAddress(order.work) : null} />
                   <Info k="Contato" v={order.contact_name} />
                   <Info k="Telefone" v={order.contact_phone} />
+                </Panel>
+
+                <Panel title="Motorista e veículo" icon={<Truck className="h-4 w-4" />}>
+                  <OrderDriverVehicle orderId={id} />
                 </Panel>
 
                 <Panel title="Rota" icon={<MapPin className="h-4 w-4" />}>

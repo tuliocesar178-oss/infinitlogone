@@ -260,6 +260,20 @@
       "when": 1797298503166,
       "tag": "0036_new_drivers_start_online",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797298778285,
+      "tag": "0037_vehicle_photos_and_order_vehicle",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797299122802,
+      "tag": "0038_vehicle_change_tolerates_blocked_orders",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { VehiclePhoto } from "@/components/vehicle-photo";
 import { supabase } from "@/integrations/supabase/client";
 import {
   VEHICLE_STATUS,
@@ -53,7 +54,7 @@ function VehiclesList() {
       const { data, error } = await supabase
         .from("vehicles")
         .select(
-          "id, plate, model, brand, year, color, vehicle_type, capacity_kg, capacity_m3, status, photo_url, current_city, current_state, current_km, last_location_at, updated_at, active, owner_driver_id, crlv_expires_at, licensing_expires_at, insurance_expires_at, ipva_expires_at",
+          "id, plate, model, brand, year, color, vehicle_type, capacity_kg, capacity_m3, status, photo_url, photo_path, current_city, current_state, current_km, last_location_at, updated_at, active, owner_driver_id, crlv_expires_at, licensing_expires_at, insurance_expires_at, ipva_expires_at",
         )
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -233,13 +234,7 @@ function VehiclesList() {
                 >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      {v.photo_url ? (
-                        <img src={v.photo_url} alt="" className="h-10 w-14 rounded-lg object-cover" />
-                      ) : (
-                        <span className="grid h-10 w-14 place-items-center rounded-lg bg-surface-2">
-                          <Truck className="h-5 w-5 text-muted-foreground" />
-                        </span>
-                      )}
+                      <VehiclePhoto vehicleId={v.id} path={v.photo_path} url={v.photo_url} alt={`Foto do veículo ${v.plate ?? ""}`} className="h-10 w-14 shrink-0 rounded-lg" />
                       <div className="min-w-0">
                         <div className="truncate font-semibold uppercase tracking-wide">{v.plate}</div>
                         <div className="truncate text-xs text-muted-foreground">
@@ -307,13 +302,7 @@ function VehicleCard({ v, driverName, onOpen }: { v: any; driverName: string | n
   return (
     <button onClick={onOpen} className="card-soft flex flex-col gap-4 p-5 text-left transition hover:shadow-md">
       <div className="flex items-center gap-4">
-        {v.photo_url ? (
-          <img src={v.photo_url} alt="" className="h-16 w-24 rounded-xl object-cover" />
-        ) : (
-          <span className="grid h-16 w-24 place-items-center rounded-xl bg-surface-2">
-            <Truck className="h-7 w-7 text-muted-foreground" />
-          </span>
-        )}
+        <VehiclePhoto vehicleId={v.id} path={v.photo_path} url={v.photo_url} alt={`Foto do veículo ${v.plate ?? ""}`} className="h-16 w-24 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-lg font-semibold uppercase tracking-wide">{v.plate}</span>

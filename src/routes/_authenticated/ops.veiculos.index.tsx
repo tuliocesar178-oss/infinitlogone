@@ -2,13 +2,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { VehiclePhoto } from "@/components/vehicle-photo";
 import { supabase } from "@/integrations/supabase/client";
 import { FleetMap, type FleetVehicle } from "@/components/fleet-map";
 import { FLEET_MAP_COLORS, VEHICLE_STATUS, fleetColor } from "@/lib/vehicles";
 import { STATUS_LABEL } from "@/lib/order-status";
 import { List, Plus, Search, X, Phone, MapPin, Truck } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/ops/veiculos")({
+export const Route = createFileRoute("/_authenticated/ops/veiculos/")({
   head: () => ({
     meta: [
       { name: "description", content: 'Central da Frota — InfinitLog. Informações e acompanhamento na plataforma INFINITLOG VAPT VUPT.' },
@@ -52,7 +53,7 @@ function FleetControlCenter() {
       const { data, error } = await supabase
         .from("vehicles")
         .select(
-          "id, plate, model, brand, status, vehicle_type, current_lat, current_lng, current_city, current_state, current_speed_kmh, last_location_at, photo_url, owner_driver_id",
+          "id, plate, model, brand, status, vehicle_type, current_lat, current_lng, current_city, current_state, current_speed_kmh, last_location_at, photo_url, photo_path, owner_driver_id",
         );
       if (error) throw error;
       return data ?? [];
@@ -140,6 +141,7 @@ function FleetControlCenter() {
         driverName: p?.name ?? null,
         driverPhone: p?.phone ?? null,
         photoUrl: v.photo_url ?? null,
+        photoPath: v.photo_path ?? null,
         order: order
           ? {
               id: order.id,
@@ -361,13 +363,7 @@ function FleetControlCenter() {
             <div className="pointer-events-auto absolute right-3 top-3 w-[320px] max-w-[calc(100%-24px)] rounded-2xl border border-border bg-surface shadow-xl">
               <div className="flex items-start gap-3 p-3">
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-surface-2">
-                  {selected.photoUrl ? (
-                    <img src={selected.photoUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="grid h-full place-items-center text-muted-foreground">
-                      <Truck className="h-6 w-6" />
-                    </div>
-                  )}
+                  <VehiclePhoto vehicleId={selected.id} path={selected.photoPath} url={selected.photoUrl} alt="Foto do veículo" className="h-full w-full" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">

@@ -2893,6 +2893,7 @@ export type Database = {
           notes: string | null
           owner_company: string | null
           owner_driver_id: string | null
+          photo_path: string | null
           photo_url: string | null
           plate: string
           registration_plate: string | null
@@ -2938,6 +2939,7 @@ export type Database = {
           notes?: string | null
           owner_company?: string | null
           owner_driver_id?: string | null
+          photo_path?: string | null
           photo_url?: string | null
           plate: string
           registration_plate?: string | null
@@ -2982,6 +2984,7 @@ export type Database = {
           notes?: string | null
           owner_company?: string | null
           owner_driver_id?: string | null
+          photo_path?: string | null
           photo_url?: string | null
           plate?: string
           registration_plate?: string | null
@@ -3704,6 +3707,7 @@ export type Database = {
         Args: { _name: string; _write?: boolean }
         Returns: boolean
       }
+      can_use_vehicle_photo: { Args: { _name: string }; Returns: boolean }
       claim_push_delivery: {
         Args: { _notification: string; _subscription: string }
         Returns: string
@@ -3724,6 +3728,10 @@ export type Database = {
       default_incident_categories: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      driver_uses_vehicle: {
+        Args: { _user: string; _vehicle: string }
+        Returns: boolean
       }
       finalize_route: { Args: { _order_id: string }; Returns: undefined }
       generate_pf_code: { Args: Record<PropertyKey, never>; Returns: string }
@@ -3872,6 +3880,10 @@ export type Database = {
         Returns: string
       }
       set_test_mode: { Args: { _enabled: boolean }; Returns: Json }
+      set_vehicle_photo: {
+        Args: { _path: string; _vehicle: string }
+        Returns: string
+      }
       submit_freight_counteroffer: {
         Args: { _amount: number; _note?: string; _offer_id: string }
         Returns: Json

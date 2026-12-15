@@ -237,3 +237,11 @@
 - [x] Navegação: painel retrátil, caminhão no mapa, zoom com pausa do acompanhamento, instrução com rua
 - [x] Corrigir erro de gravação do tempo estimado (número inteiro)
 - [ ] Validar caminhão, rota encurtando e gravação da posição em celular real (depende de GPS físico)
+
+## Foto do veículo (15/12)
+- [x] Foto por veículo com envio pelo motorista (câmera/galeria, prévia, troca, remoção) e pela equipe
+- [x] Frete registra o veículo do motorista ao aceitar/designar e acompanha troca autorizada
+- [x] Área "Seu motorista e veículo" no acompanhamento do cliente
+- [x] Foto do veículo nas telas de Motoristas, Veículos e detalhes do frete
+- [ ] Teste da câmera em celular real
+- [ ] Aguardando resposta: quem cadastra o veículo dos motoristas sem veículo vinculado

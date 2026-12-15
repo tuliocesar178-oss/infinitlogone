@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { VehiclePhoto } from "@/components/vehicle-photo";
 import { supabase } from "@/integrations/supabase/client";
 import { AVAILABILITY, availabilityBadgeClass, labelOf } from "@/lib/pf";
 import { DriverInviteDialog } from "@/components/driver-invite-dialog";
@@ -68,7 +69,7 @@ function DriversList() {
           ? supabase.from("profiles").select("id, full_name").in("id", ids)
           : Promise.resolve({ data: [] as any[] }),
         vehIds.length
-          ? supabase.from("vehicles").select("id, plate, brand, model, vehicle_type").in("id", vehIds)
+          ? supabase.from("vehicles").select("id, plate, brand, model, vehicle_type, photo_path, photo_url").in("id", vehIds)
           : Promise.resolve({ data: [] as any[] }),
       ]);
       return (drivers ?? []).map((d) => ({
@@ -228,9 +229,12 @@ function DriversList() {
                     {[d.city, d.state].filter(Boolean).join(", ") || "—"}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {d.vehicles?.plate
-                      ? `${d.vehicles.plate} · ${d.vehicles.vehicle_type ?? ""}`
-                      : "—"}
+                    {d.vehicles ? (
+                      <div className="flex items-center gap-2">
+                        <VehiclePhoto vehicleId={d.vehicles.id} path={d.vehicles.photo_path} url={d.vehicles.photo_url} alt={`Foto do veículo ${d.vehicles.plate ?? ""}`} className="h-9 w-12 shrink-0 rounded-lg" />
+                        <span className="min-w-0 truncate">{[d.vehicles.plate, d.vehicles.vehicle_type].filter(Boolean).join(" · ") || "Veículo vinculado"}</span>
+                      </div>
+                    ) : "—"}
                   </td>
                   <td className="px-4 py-3">
                     <span className={availabilityBadgeClass(d.availability)}>
@@ -312,9 +316,10 @@ function DriverCard({ d, onOpen }: { d: any; onOpen: () => void }) {
         <span className={availabilityBadgeClass(d.availability)}>
           {labelOf(AVAILABILITY as any, d.availability)}
         </span>
-        {d.vehicles?.plate && (
-          <span className="inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-            {d.vehicles.plate} · {d.vehicles.vehicle_type ?? "—"}
+        {d.vehicles && (
+          <span className="inline-flex items-center gap-2 rounded-full bg-surface-2 py-1 pl-1 pr-2.5 text-xs font-medium text-muted-foreground">
+            <VehiclePhoto vehicleId={d.vehicles.id} path={d.vehicles.photo_path} url={d.vehicles.photo_url} alt={`Foto do veículo ${d.vehicles.plate ?? ""}`} className="h-7 w-10 shrink-0 rounded-full" />
+            {[d.vehicles.plate, d.vehicles.vehicle_type].filter(Boolean).join(" · ") || "Veículo vinculado"}
           </span>
         )}
       </div>

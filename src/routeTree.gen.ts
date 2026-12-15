@@ -52,7 +52,6 @@ import { Route as AuthenticatedOpsFinanceiroRouteImport } from './routes/_authen
 import { Route as AuthenticatedOpsFretesFixosRouteImport } from './routes/_authenticated/ops.fretes-fixos'
 import { Route as AuthenticatedOpsOcorrenciasRouteImport } from './routes/_authenticated/ops.ocorrencias'
 import { Route as AuthenticatedOpsRastreamentoRouteImport } from './routes/_authenticated/ops.rastreamento'
-import { Route as AuthenticatedOpsVeiculosRouteImport } from './routes/_authenticated/ops.veiculos'
 import { Route as ApiPublicPushDeliveryRouteImport } from './routes/api/public/push-delivery'
 import { Route as AuthenticatedDriverNavegacaoIdRouteImport } from './routes/_authenticated/driver.navegacao.$id'
 import { Route as AuthenticatedDriverOfertasIdRouteImport } from './routes/_authenticated/driver.ofertas.$id'
@@ -65,6 +64,7 @@ import { Route as AuthenticatedOpsObrasNovaRouteImport } from './routes/_authent
 import { Route as AuthenticatedOpsPedidosIndexRouteImport } from './routes/_authenticated/ops.pedidos.index'
 import { Route as AuthenticatedOpsPedidosIdRouteImport } from './routes/_authenticated/ops.pedidos.$id'
 import { Route as AuthenticatedOpsPedidosNovoRouteImport } from './routes/_authenticated/ops.pedidos.novo'
+import { Route as AuthenticatedOpsVeiculosIndexRouteImport } from './routes/_authenticated/ops.veiculos.index'
 import { Route as AuthenticatedOpsVeiculosIdRouteImport } from './routes/_authenticated/ops.veiculos.$id'
 import { Route as AuthenticatedOpsVeiculosListaRouteImport } from './routes/_authenticated/ops.veiculos.lista'
 import { Route as AuthenticatedOpsVeiculosNovoRouteImport } from './routes/_authenticated/ops.veiculos.novo'
@@ -303,12 +303,6 @@ const AuthenticatedOpsRastreamentoRoute =
     path: '/rastreamento',
     getParentRoute: () => AuthenticatedOpsRoute,
   } as any)
-const AuthenticatedOpsVeiculosRoute =
-  AuthenticatedOpsVeiculosRouteImport.update({
-    id: '/veiculos',
-    path: '/veiculos',
-    getParentRoute: () => AuthenticatedOpsRoute,
-  } as any)
 const ApiPublicPushDeliveryRoute = ApiPublicPushDeliveryRouteImport.update({
   id: '/api/public/push-delivery',
   path: '/api/public/push-delivery',
@@ -380,23 +374,29 @@ const AuthenticatedOpsPedidosNovoRoute =
     path: '/pedidos/novo',
     getParentRoute: () => AuthenticatedOpsRoute,
   } as any)
+const AuthenticatedOpsVeiculosIndexRoute =
+  AuthenticatedOpsVeiculosIndexRouteImport.update({
+    id: '/veiculos/',
+    path: '/veiculos/',
+    getParentRoute: () => AuthenticatedOpsRoute,
+  } as any)
 const AuthenticatedOpsVeiculosIdRoute =
   AuthenticatedOpsVeiculosIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedOpsVeiculosRoute,
+    id: '/veiculos/$id',
+    path: '/veiculos/$id',
+    getParentRoute: () => AuthenticatedOpsRoute,
   } as any)
 const AuthenticatedOpsVeiculosListaRoute =
   AuthenticatedOpsVeiculosListaRouteImport.update({
-    id: '/lista',
-    path: '/lista',
-    getParentRoute: () => AuthenticatedOpsVeiculosRoute,
+    id: '/veiculos/lista',
+    path: '/veiculos/lista',
+    getParentRoute: () => AuthenticatedOpsRoute,
   } as any)
 const AuthenticatedOpsVeiculosNovoRoute =
   AuthenticatedOpsVeiculosNovoRouteImport.update({
-    id: '/novo',
-    path: '/novo',
-    getParentRoute: () => AuthenticatedOpsVeiculosRoute,
+    id: '/veiculos/novo',
+    path: '/veiculos/novo',
+    getParentRoute: () => AuthenticatedOpsRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -439,7 +439,6 @@ export interface FileRoutesByFullPath {
   '/ops/fretes-fixos': typeof AuthenticatedOpsFretesFixosRoute
   '/ops/ocorrencias': typeof AuthenticatedOpsOcorrenciasRoute
   '/ops/rastreamento': typeof AuthenticatedOpsRastreamentoRoute
-  '/ops/veiculos': typeof AuthenticatedOpsVeiculosRouteWithChildren
   '/api/public/push-delivery': typeof ApiPublicPushDeliveryRoute
   '/client/': typeof AuthenticatedClientIndexRoute
   '/driver/': typeof AuthenticatedDriverIndexRoute
@@ -458,6 +457,7 @@ export interface FileRoutesByFullPath {
   '/ops/motoristas/': typeof AuthenticatedOpsMotoristasIndexRoute
   '/ops/obras/': typeof AuthenticatedOpsObrasIndexRoute
   '/ops/pedidos/': typeof AuthenticatedOpsPedidosIndexRoute
+  '/ops/veiculos/': typeof AuthenticatedOpsVeiculosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -496,7 +496,6 @@ export interface FileRoutesByTo {
   '/ops/fretes-fixos': typeof AuthenticatedOpsFretesFixosRoute
   '/ops/ocorrencias': typeof AuthenticatedOpsOcorrenciasRoute
   '/ops/rastreamento': typeof AuthenticatedOpsRastreamentoRoute
-  '/ops/veiculos': typeof AuthenticatedOpsVeiculosRouteWithChildren
   '/api/public/push-delivery': typeof ApiPublicPushDeliveryRoute
   '/client': typeof AuthenticatedClientIndexRoute
   '/driver': typeof AuthenticatedDriverIndexRoute
@@ -515,6 +514,7 @@ export interface FileRoutesByTo {
   '/ops/motoristas': typeof AuthenticatedOpsMotoristasIndexRoute
   '/ops/obras': typeof AuthenticatedOpsObrasIndexRoute
   '/ops/pedidos': typeof AuthenticatedOpsPedidosIndexRoute
+  '/ops/veiculos': typeof AuthenticatedOpsVeiculosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -558,7 +558,6 @@ export interface FileRoutesById {
   '/_authenticated/ops/fretes-fixos': typeof AuthenticatedOpsFretesFixosRoute
   '/_authenticated/ops/ocorrencias': typeof AuthenticatedOpsOcorrenciasRoute
   '/_authenticated/ops/rastreamento': typeof AuthenticatedOpsRastreamentoRoute
-  '/_authenticated/ops/veiculos': typeof AuthenticatedOpsVeiculosRouteWithChildren
   '/api/public/push-delivery': typeof ApiPublicPushDeliveryRoute
   '/_authenticated/client/': typeof AuthenticatedClientIndexRoute
   '/_authenticated/driver/': typeof AuthenticatedDriverIndexRoute
@@ -577,6 +576,7 @@ export interface FileRoutesById {
   '/_authenticated/ops/motoristas/': typeof AuthenticatedOpsMotoristasIndexRoute
   '/_authenticated/ops/obras/': typeof AuthenticatedOpsObrasIndexRoute
   '/_authenticated/ops/pedidos/': typeof AuthenticatedOpsPedidosIndexRoute
+  '/_authenticated/ops/veiculos/': typeof AuthenticatedOpsVeiculosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -620,7 +620,6 @@ export interface FileRouteTypes {
     | '/ops/fretes-fixos'
     | '/ops/ocorrencias'
     | '/ops/rastreamento'
-    | '/ops/veiculos'
     | '/api/public/push-delivery'
     | '/client/'
     | '/driver/'
@@ -639,6 +638,7 @@ export interface FileRouteTypes {
     | '/ops/motoristas/'
     | '/ops/obras/'
     | '/ops/pedidos/'
+    | '/ops/veiculos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -677,7 +677,6 @@ export interface FileRouteTypes {
     | '/ops/fretes-fixos'
     | '/ops/ocorrencias'
     | '/ops/rastreamento'
-    | '/ops/veiculos'
     | '/api/public/push-delivery'
     | '/client'
     | '/driver'
@@ -696,6 +695,7 @@ export interface FileRouteTypes {
     | '/ops/motoristas'
     | '/ops/obras'
     | '/ops/pedidos'
+    | '/ops/veiculos'
   id:
     | '__root__'
     | '/'
@@ -738,7 +738,6 @@ export interface FileRouteTypes {
     | '/_authenticated/ops/fretes-fixos'
     | '/_authenticated/ops/ocorrencias'
     | '/_authenticated/ops/rastreamento'
-    | '/_authenticated/ops/veiculos'
     | '/api/public/push-delivery'
     | '/_authenticated/client/'
     | '/_authenticated/driver/'
@@ -757,6 +756,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ops/motoristas/'
     | '/_authenticated/ops/obras/'
     | '/_authenticated/ops/pedidos/'
+    | '/_authenticated/ops/veiculos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1076,13 +1076,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpsRastreamentoRouteImport
       parentRoute: typeof AuthenticatedOpsRoute
     }
-    '/_authenticated/ops/veiculos': {
-      id: '/_authenticated/ops/veiculos'
-      path: '/veiculos'
-      fullPath: '/ops/veiculos'
-      preLoaderRoute: typeof AuthenticatedOpsVeiculosRouteImport
-      parentRoute: typeof AuthenticatedOpsRoute
-    }
     '/api/public/push-delivery': {
       id: '/api/public/push-delivery'
       path: '/api/public/push-delivery'
@@ -1167,26 +1160,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpsPedidosNovoRouteImport
       parentRoute: typeof AuthenticatedOpsRoute
     }
+    '/_authenticated/ops/veiculos/': {
+      id: '/_authenticated/ops/veiculos/'
+      path: '/veiculos'
+      fullPath: '/ops/veiculos/'
+      preLoaderRoute: typeof AuthenticatedOpsVeiculosIndexRouteImport
+      parentRoute: typeof AuthenticatedOpsRoute
+    }
     '/_authenticated/ops/veiculos/$id': {
       id: '/_authenticated/ops/veiculos/$id'
-      path: '/$id'
+      path: '/veiculos/$id'
       fullPath: '/ops/veiculos/$id'
       preLoaderRoute: typeof AuthenticatedOpsVeiculosIdRouteImport
-      parentRoute: typeof AuthenticatedOpsVeiculosRoute
+      parentRoute: typeof AuthenticatedOpsRoute
     }
     '/_authenticated/ops/veiculos/lista': {
       id: '/_authenticated/ops/veiculos/lista'
-      path: '/lista'
+      path: '/veiculos/lista'
       fullPath: '/ops/veiculos/lista'
       preLoaderRoute: typeof AuthenticatedOpsVeiculosListaRouteImport
-      parentRoute: typeof AuthenticatedOpsVeiculosRoute
+      parentRoute: typeof AuthenticatedOpsRoute
     }
     '/_authenticated/ops/veiculos/novo': {
       id: '/_authenticated/ops/veiculos/novo'
-      path: '/novo'
+      path: '/veiculos/novo'
       fullPath: '/ops/veiculos/novo'
       preLoaderRoute: typeof AuthenticatedOpsVeiculosNovoRouteImport
-      parentRoute: typeof AuthenticatedOpsVeiculosRoute
+      parentRoute: typeof AuthenticatedOpsRoute
     }
   }
 }
@@ -1260,24 +1260,6 @@ const AuthenticatedDriverRouteChildren: AuthenticatedDriverRouteChildren = {
 const AuthenticatedDriverRouteWithChildren =
   AuthenticatedDriverRoute._addFileChildren(AuthenticatedDriverRouteChildren)
 
-interface AuthenticatedOpsVeiculosRouteChildren {
-  AuthenticatedOpsVeiculosIdRoute: typeof AuthenticatedOpsVeiculosIdRoute
-  AuthenticatedOpsVeiculosListaRoute: typeof AuthenticatedOpsVeiculosListaRoute
-  AuthenticatedOpsVeiculosNovoRoute: typeof AuthenticatedOpsVeiculosNovoRoute
-}
-
-const AuthenticatedOpsVeiculosRouteChildren: AuthenticatedOpsVeiculosRouteChildren =
-  {
-    AuthenticatedOpsVeiculosIdRoute: AuthenticatedOpsVeiculosIdRoute,
-    AuthenticatedOpsVeiculosListaRoute: AuthenticatedOpsVeiculosListaRoute,
-    AuthenticatedOpsVeiculosNovoRoute: AuthenticatedOpsVeiculosNovoRoute,
-  }
-
-const AuthenticatedOpsVeiculosRouteWithChildren =
-  AuthenticatedOpsVeiculosRoute._addFileChildren(
-    AuthenticatedOpsVeiculosRouteChildren,
-  )
-
 interface AuthenticatedOpsRouteChildren {
   AuthenticatedOpsCentralRoute: typeof AuthenticatedOpsCentralRoute
   AuthenticatedOpsChatRoute: typeof AuthenticatedOpsChatRoute
@@ -1288,16 +1270,19 @@ interface AuthenticatedOpsRouteChildren {
   AuthenticatedOpsFretesFixosRoute: typeof AuthenticatedOpsFretesFixosRoute
   AuthenticatedOpsOcorrenciasRoute: typeof AuthenticatedOpsOcorrenciasRoute
   AuthenticatedOpsRastreamentoRoute: typeof AuthenticatedOpsRastreamentoRoute
-  AuthenticatedOpsVeiculosRoute: typeof AuthenticatedOpsVeiculosRouteWithChildren
   AuthenticatedOpsIndexRoute: typeof AuthenticatedOpsIndexRoute
   AuthenticatedOpsMotoristasIdRoute: typeof AuthenticatedOpsMotoristasIdRoute
   AuthenticatedOpsMotoristasAprovacoesRoute: typeof AuthenticatedOpsMotoristasAprovacoesRoute
   AuthenticatedOpsObrasNovaRoute: typeof AuthenticatedOpsObrasNovaRoute
   AuthenticatedOpsPedidosIdRoute: typeof AuthenticatedOpsPedidosIdRoute
   AuthenticatedOpsPedidosNovoRoute: typeof AuthenticatedOpsPedidosNovoRoute
+  AuthenticatedOpsVeiculosIdRoute: typeof AuthenticatedOpsVeiculosIdRoute
+  AuthenticatedOpsVeiculosListaRoute: typeof AuthenticatedOpsVeiculosListaRoute
+  AuthenticatedOpsVeiculosNovoRoute: typeof AuthenticatedOpsVeiculosNovoRoute
   AuthenticatedOpsMotoristasIndexRoute: typeof AuthenticatedOpsMotoristasIndexRoute
   AuthenticatedOpsObrasIndexRoute: typeof AuthenticatedOpsObrasIndexRoute
   AuthenticatedOpsPedidosIndexRoute: typeof AuthenticatedOpsPedidosIndexRoute
+  AuthenticatedOpsVeiculosIndexRoute: typeof AuthenticatedOpsVeiculosIndexRoute
 }
 
 const AuthenticatedOpsRouteChildren: AuthenticatedOpsRouteChildren = {
@@ -1310,7 +1295,6 @@ const AuthenticatedOpsRouteChildren: AuthenticatedOpsRouteChildren = {
   AuthenticatedOpsFretesFixosRoute: AuthenticatedOpsFretesFixosRoute,
   AuthenticatedOpsOcorrenciasRoute: AuthenticatedOpsOcorrenciasRoute,
   AuthenticatedOpsRastreamentoRoute: AuthenticatedOpsRastreamentoRoute,
-  AuthenticatedOpsVeiculosRoute: AuthenticatedOpsVeiculosRouteWithChildren,
   AuthenticatedOpsIndexRoute: AuthenticatedOpsIndexRoute,
   AuthenticatedOpsMotoristasIdRoute: AuthenticatedOpsMotoristasIdRoute,
   AuthenticatedOpsMotoristasAprovacoesRoute:
@@ -1318,9 +1302,13 @@ const AuthenticatedOpsRouteChildren: AuthenticatedOpsRouteChildren = {
   AuthenticatedOpsObrasNovaRoute: AuthenticatedOpsObrasNovaRoute,
   AuthenticatedOpsPedidosIdRoute: AuthenticatedOpsPedidosIdRoute,
   AuthenticatedOpsPedidosNovoRoute: AuthenticatedOpsPedidosNovoRoute,
+  AuthenticatedOpsVeiculosIdRoute: AuthenticatedOpsVeiculosIdRoute,
+  AuthenticatedOpsVeiculosListaRoute: AuthenticatedOpsVeiculosListaRoute,
+  AuthenticatedOpsVeiculosNovoRoute: AuthenticatedOpsVeiculosNovoRoute,
   AuthenticatedOpsMotoristasIndexRoute: AuthenticatedOpsMotoristasIndexRoute,
   AuthenticatedOpsObrasIndexRoute: AuthenticatedOpsObrasIndexRoute,
   AuthenticatedOpsPedidosIndexRoute: AuthenticatedOpsPedidosIndexRoute,
+  AuthenticatedOpsVeiculosIndexRoute: AuthenticatedOpsVeiculosIndexRoute,
 }
 
 const AuthenticatedOpsRouteWithChildren =

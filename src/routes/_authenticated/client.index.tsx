@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Camera, ChevronRight, FileText, MapPin, Package, Truck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { DriverDetails, VehicleDetails } from "@/components/client/tracking-details";
+import { DriverVehicleSection } from "@/components/client/tracking-details";
 import { TrackingEvidence } from "@/components/client/tracking-evidence";
 import { ShareTracking } from "@/components/share-tracking";
 import { TripMap } from "@/components/trip-map";
@@ -233,10 +233,7 @@ function SelectedTracking({
         </div>
       </section>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <DriverDetails driver={order.driver} />
-        <VehicleDetails vehicle={order.vehicle} />
-      </div>
+      <DriverVehicleSection driver={order.driver} vehicle={order.vehicle} />
 
       <TrackingEvidence orderId={order.id} currentStatus={order.status} />
 

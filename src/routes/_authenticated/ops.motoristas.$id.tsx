@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { VehiclePhoto } from "@/components/vehicle-photo";
+import { vehicleTitle } from "@/lib/vehicle-photo";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ArrowLeft, Upload, UserRound } from "lucide-react";
@@ -267,6 +269,7 @@ function DriverDetail() {
               ))}
             </select>
           </Field>
+          <LinkedVehicle vehicle={q.data?.vehicles.find((v: any) => v.id === form.current_vehicle_id) ?? null} />
         </div>
       )}
 
@@ -482,5 +485,23 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
     <h3 className="mb-4 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
       {children}
     </h3>
+  );
+}
+
+/** Photo and registration data of the vehicle selected for this driver. */
+function LinkedVehicle({ vehicle }: { vehicle: any | null }) {
+  if (!vehicle) return null;
+  const facts = [vehicle.vehicle_type, vehicle.body_type, vehicle.color, vehicle.axles != null ? `${vehicle.axles} eixos` : null]
+    .filter(Boolean).join(" · ");
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-border p-3 sm:col-span-2">
+      <VehiclePhoto vehicleId={vehicle.id} path={vehicle.photo_path} url={vehicle.photo_url} alt={`Foto do veículo ${vehicle.plate ?? ""}`} fit="contain" caption className="h-24 w-36 shrink-0 rounded-xl" />
+      <div className="min-w-0">
+        <div className="text-[10px] font-bold uppercase text-muted-foreground">Veículo vinculado</div>
+        <div className="truncate font-semibold">{vehicleTitle(vehicle)}</div>
+        <div className="font-mono text-xs font-semibold text-brand">{vehicle.plate || "Placa pendente"}</div>
+        {facts && <div className="truncate text-xs text-muted-foreground">{facts}</div>}
+      </div>
+    </div>
   );
 }

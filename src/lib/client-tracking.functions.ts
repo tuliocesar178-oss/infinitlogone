@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getClientIdentityIds } from './client-identity.functions';
 import { trackingPosition } from './operational-tracking';
 import { CLIENT_HISTORY_FILTER } from './client-history';
+import { VEHICLE_PHOTO_BUCKET, isVehiclePhotoPath } from './vehicle-photo';
 
 const ORDER_COLUMNS = [
   "id", "code", "tracking_code", "status", "driver_id", "vehicle_id",
@@ -51,7 +52,7 @@ export const getClientTrackingOrders = createServerFn({ method: "GET" })
       vehicleIds.length
         ? supabaseAdmin
             .from("vehicles")
-            .select("id, plate, brand, model, year, color, vehicle_type, body_type, capacity_kg, axles, photo_url, status")
+            .select("id, plate, brand, model, year, color, vehicle_type, body_type, capacity_kg, axles, photo_url, photo_path, status")
             .in("id", vehicleIds)
         : Promise.resolve({ data: [], error: null }),
       vehicleIds.length
@@ -86,6 +87,15 @@ export const getClientTrackingOrders = createServerFn({ method: "GET" })
       const { data } = await supabaseAdmin.storage.from("vehicle-files").createSignedUrl(photo.file_path, 60 * 60);
       return data?.signedUrl ? { vehicle_id: photo.vehicle_id, url: data.signedUrl, label: photo.label } : null;
     }));
+    // The main photo lives in private storage. Only vehicles recorded on this
+    // client's own freights reach this point, and a path is signed only when it
+    // belongs to that same vehicle; the raw path is never sent to the browser.
+    const mainPhotoByVehicle = new Map<string, string>();
+    await Promise.all((vehiclesResult.data ?? []).map(async (vehicle) => {
+      if (!isVehiclePhotoPath(vehicle.id, vehicle.photo_path)) return;
+      const { data } = await supabaseAdmin.storage.from(VEHICLE_PHOTO_BUCKET).createSignedUrl(vehicle.photo_path, 60 * 60);
+      if (data?.signedUrl) mainPhotoByVehicle.set(vehicle.id, data.signedUrl);
+    }));
     const photosByVehicle = new Map<string, Array<{ url: string; label: string | null }>>();
     photoRows.filter((photo): photo is NonNullable<typeof photo> => Boolean(photo)).forEach((photo) => {
       photosByVehicle.set(photo.vehicle_id, [...(photosByVehicle.get(photo.vehicle_id) ?? []), { url: photo.url, label: photo.label }]);
@@ -116,10 +126,13 @@ export const getClientTrackingOrders = createServerFn({ method: "GET" })
           if (!order.vehicle_id) return null;
           const vehicle = vehicles.get(order.vehicle_id);
           if (!vehicle) return null;
+          const { photo_path: _privatePath, ...publicVehicle } = vehicle;
+          const mainPhoto = mainPhotoByVehicle.get(vehicle.id) ?? vehicle.photo_url ?? null;
           return {
-            ...vehicle,
+            ...publicVehicle,
+            photo_url: mainPhoto,
             photos: [
-              ...(vehicle.photo_url ? [{ url: vehicle.photo_url, label: "Foto principal" }] : []),
+              ...(mainPhoto ? [{ url: mainPhoto, label: "Foto principal" }] : []),
               ...(photosByVehicle.get(order.vehicle_id) ?? []),
             ],
           };

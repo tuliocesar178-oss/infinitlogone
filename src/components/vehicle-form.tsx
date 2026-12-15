@@ -6,6 +6,9 @@ import { TestModeNotice } from "@/components/ops/completeness-notice";
 import { VEHICLE_STATUS } from "@/lib/vehicles";
 import { Upload, Save, Truck } from "lucide-react";
 import { toast } from "sonner";
+import { uploadVehiclePhoto } from "@/lib/vehicle-photo-upload";
+import { VehiclePhoto } from "@/components/vehicle-photo";
+import { VEHICLE_PHOTO_ACCEPT } from "@/lib/vehicle-photo";
 
 type Vehicle = any;
 
@@ -69,6 +72,10 @@ export function VehicleForm({ initial, onSaved }: { initial?: Vehicle; onSaved?:
     setSaving(true);
     try {
       const payload: Vehicle = { ...form };
+      // The photo is linked only through the authorized upload below; saving the
+      // form must not overwrite a photo the driver changed in the meantime.
+      delete payload.photo_path;
+      delete payload.photo_url;
       // strip empty date/number strings
       const emptyDateKeys = ["crlv_expires_at", "licensing_expires_at", "insurance_expires_at", "ipva_expires_at", "antt_expires_at", "acquisition_date"];
       for (const k of emptyDateKeys) if (payload[k] === "") payload[k] = null;
@@ -87,14 +94,10 @@ export function VehicleForm({ initial, onSaved }: { initial?: Vehicle; onSaved?:
 
       // Upload photo if selected
       if (photoFile && vehicleId) {
-        const ext = photoFile.name.split(".").pop() ?? "jpg";
-        const path = `${vehicleId}/photo-${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from("vehicle-files").upload(path, photoFile, { upsert: true });
-        if (upErr) throw upErr;
-        const { data: signed } = await supabase.storage.from("vehicle-files").createSignedUrl(path, 60 * 60 * 24 * 365);
-        if (signed?.signedUrl) {
-          await supabase.from("vehicles").update({ photo_url: signed.signedUrl }).eq("id", vehicleId);
-        }
+        const photoPath = await uploadVehiclePhoto(vehicleId, photoFile);
+        setForm((current: Vehicle) => ({ ...current, id: vehicleId, photo_path: photoPath, photo_url: null }));
+        setPhotoFile(null);
+        await qc.invalidateQueries({ queryKey: ["vehicle", vehicleId] });
       }
 
       toast.success("Veículo salvo");
@@ -116,16 +119,16 @@ export function VehicleForm({ initial, onSaved }: { initial?: Vehicle; onSaved?:
           <div>
             <label className="flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-surface-2 text-xs text-muted-foreground hover:border-brand">
               {photoFile ? (
-                <img src={URL.createObjectURL(photoFile)} alt="" className="h-full w-full rounded-2xl object-cover" />
-              ) : form.photo_url ? (
-                <img src={form.photo_url} alt="" className="h-full w-full rounded-2xl object-cover" />
+                <img src={URL.createObjectURL(photoFile)} alt="Prévia da foto do veículo" className="h-full w-full rounded-2xl object-contain" />
+              ) : form.photo_path || form.photo_url ? (
+                <VehiclePhoto vehicleId={form.id} path={form.photo_path} url={form.photo_url} alt="Foto do veículo" fit="contain" className="h-full w-full rounded-2xl" />
               ) : (
                 <>
                   <Truck className="h-6 w-6" />
-                  <Upload className="h-4 w-4" /> Foto do veículo
+                  <span className="flex items-center gap-1"><Upload className="h-4 w-4" /> Foto do veículo</span>
                 </>
               )}
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} />
+              <input type="file" accept={VEHICLE_PHOTO_ACCEPT} className="hidden" onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)} />
             </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
