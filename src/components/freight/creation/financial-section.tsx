@@ -19,12 +19,7 @@ export function FinancialSection() {
         <FieldGrid>
           <TextField label="Valor negociado com cliente (R$)" required={!c.mode.enabled} type="number" min="0" value={c.f.price} onChange={v => c.set('price', v)} />
           <TextField label="Valor do motorista (R$)" required type="number" min="0" value={c.f.driver_price} onChange={v => c.set('driver_price', v)} />
-          <TextField label="Pedágio (R$)" type="number" min="0" value={c.f.toll} onChange={v => c.set('toll', v)} />
-          <TextField label="Combustível (R$)" type="number" min="0" value={c.f.fuel} onChange={v => c.set('fuel', v)} />
-          <TextField label="Escolta (R$)" type="number" min="0" value={c.f.escort} onChange={v => c.set('escort', v)} />
-          <TextField label="Licença (R$)" type="number" min="0" value={c.f.license} onChange={v => c.set('license', v)} />
           <TextField label="Outros custos (R$)" type="number" min="0" value={c.f.other_costs} onChange={v => c.set('other_costs', v)} />
-          <TextField label="Margem desejada para sugestão (R$)" type="number" min="0" value={c.f.margin_amount} onChange={v => c.set('margin_amount', v)} />
         </FieldGrid>
         <dl className="grid grid-cols-2 gap-5 border-y border-border py-5">
           <SummaryValue label="Valor total comercial" value={c.f.price ? brl(c.clientFreightValue) : 'Pendente'} />
