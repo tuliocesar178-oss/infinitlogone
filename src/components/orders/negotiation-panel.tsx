@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Check, MessageCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VehicleException } from "@/components/orders/vehicle-exception";
 
 interface CounterofferDraft {
   offerId: string;
@@ -94,6 +95,8 @@ export function NegotiationPanel({ orderId, onChanged }: { orderId: string; onCh
                   </div>
                 </div>
               </div>
+              <VehicleException offerId={o.id} status={o.status} reason={o.compatibility_exception_reason ?? null}
+                onSaved={() => { void offersQ.refetch(); onChanged(); }} />
               {negotiations.length > 0 && (
                 <div className="mt-3 space-y-3 border-t border-border pt-3">
                   {/* Propostas pendentes */}

@@ -433,6 +433,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
         helpers_count: f.helpers_count ? Number(f.helpers_count) : null,
         tracking_required: f.tracking_required !== "nao",
         special_requirements: f.special_requirements || null,
+        preferred_requirements: f.preferred_requirements ? f.preferred_requirements.split(",").filter(Boolean) : [],
         // Financeiro
         fuel_cost: num(f.fuel),
         other_costs: num(f.other_costs),

@@ -1,0 +1,1 @@
+- Driver offers read through get_driver_offer (allowlisted fields, no commercial values) and accept only via accept_freight_offer; vehicle compatibility lives in offer_vehicle_checks and is enforced by the on_offer_accepted trigger for every acceptance path, so screens never re-implement it. Staff exceptions go through allow_offer_vehicle_exception.

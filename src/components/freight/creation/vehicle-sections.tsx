@@ -4,8 +4,24 @@ import { Button } from '@/components/ui/button';
 import { isBodyCompatible } from '@/lib/vehicle-antt';
 import { ANTT_AXLE_OPTIONS, brl } from '@/lib/antt';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useFreightForm } from './use-freight-creation';
 import { FreightSection, FieldGrid, TextField, SelectField, SummaryValue } from './fields';
+
+const PREFERENCE_OPTIONS = [['vehicle_type', 'Categoria do veículo'], ['axles', 'Quantidade de eixos'], ['body_type', 'Tipo de carroceria'], ['capacity', 'Capacidade mínima']] as const;
+
+/** Every registered requirement is mandatory for the driver unless marked here. */
+function RequirementLevels() {
+  const c = useFreightForm();
+  const preferred = new Set(c.f.preferred_requirements.split(',').filter(Boolean));
+  return <fieldset className="mt-6 border-t border-border pt-5">
+    <legend className="text-sm font-semibold">Requisitos apenas preferenciais</legend>
+    <p className="mt-1 text-xs text-muted-foreground">O motorista vê os requisitos como OBRIGATÓRIO e só aceita com veículo compatível. Marque os que são apenas PREFERENCIAL.</p>
+    <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">{PREFERENCE_OPTIONS.map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm">
+      <Checkbox checked={preferred.has(key)} onCheckedChange={checked => { const next = new Set(preferred); if (checked === true) next.add(key); else next.delete(key); c.set('preferred_requirements', [...next].join(',')); }} />{label}
+    </label>)}</div>
+  </fieldset>;
+}
 
 export function VehicleSections() {
   const c = useFreightForm();
@@ -33,6 +49,7 @@ export function VehicleSections() {
       <Button type="button" variant="outline" size="sm" aria-pressed={!c.f.req_body_type} className={cn('mb-5 rounded-md', !c.f.req_body_type && 'border-brand bg-accent text-brand')} onClick={() => c.set('req_body_type', '')}>Indiferente</Button>
       <div className="grid gap-6 md:grid-cols-3">{bodyGroups.map(group => <div key={group.label}><h3 className="mb-3 text-xs font-semibold uppercase text-muted-foreground">{group.label}</h3><div className="flex flex-wrap gap-2">{group.options.map(body => <Button key={body} type="button" variant="outline" size="sm" disabled={!isBodyCompatible(c.selectedVehicle, body)} aria-pressed={c.f.req_body_type === body} className={cn('rounded-md', c.f.req_body_type === body && 'border-brand bg-accent text-brand')} onClick={() => c.set('req_body_type', body)}>{body}</Button>)}</div></div>)}</div>
       {!isBodyCompatible(c.selectedVehicle, c.f.req_body_type) && <p role="alert" className="mt-4 text-sm text-destructive">A carroceria informada não consta na configuração selecionada. Escolha uma opção compatível.</p>}
+      <RequirementLevels />
     </FreightSection>
   </>;
 }

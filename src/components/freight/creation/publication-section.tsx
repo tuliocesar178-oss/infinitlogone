@@ -7,17 +7,20 @@ import { isBodyCompatible } from '@/lib/vehicle-antt';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { offerEssentialsMissing } from '@/lib/driver-offer';
 import { useFreightForm } from './use-freight-creation';
 import { FreightSection, TextField, SummaryValue } from './fields';
 
 export function PublicationSection() {
   const c = useFreightForm();
+  const missing = offerEssentialsMissing(c.f);
   return <FreightSection id="publicacao" title="Distribuição e publicação do frete" number="10" icon={<Send className="h-4 w-4" />}>
     <RadioGroup value={c.distribution} onValueChange={value => c.setDistribution(value === 'manual' ? 'manual' : 'automatic')} className="grid gap-4 sm:grid-cols-2">
       {[{ value: 'automatic', label: 'Distribuição automática', icon: Users }, { value: 'manual', label: 'Distribuição manual', icon: UserRound }].map(option => <label key={option.value} className={cn('flex cursor-pointer items-center gap-3 rounded-md border p-4', c.distribution === option.value && 'border-brand bg-accent/40')}><RadioGroupItem value={option.value} aria-label={option.label} /><option.icon className="h-5 w-5 text-brand" /><span className="text-sm font-semibold">{option.label}</span></label>)}
     </RadioGroup>
     {c.distribution === 'automatic' ? <p className="mt-4 text-sm text-muted-foreground">{c.driversQuery.isLoading ? 'Consultando motoristas…' : `${c.driversQuery.data?.length ?? 0} motoristas aprovados e disponíveis na lista atual.`}</p> : <DriverSelector />}
     {c.driversQuery.isError && <p role="alert" className="mt-3 text-sm text-destructive">Não foi possível consultar os motoristas. <Button variant="link" onClick={() => void c.driversQuery.refetch()}>Atualizar lista</Button></p>}
+    {missing.length > 0 && <p role="status" className="mt-5 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm">Na oferta, o motorista verá como "Não informado": {missing.join(', ')}. Preencha antes de publicar.</p>}
     <p className="mt-5 text-sm text-muted-foreground">A oferta permanece disponível até ser aceita, recusada pelo motorista ou cancelada pela operação.</p>
     <dl className="mt-6 grid grid-cols-1 gap-5 border-t border-border pt-5 sm:grid-cols-2 xl:grid-cols-4">
       <SummaryValue label="Cliente / obra" value={[c.f.company || c.f.client_name, c.selectedWork?.name].filter(Boolean).join(' · ')} />

@@ -78,6 +78,8 @@ export type FreightForm = {
   helpers_count: string;
   tracking_required: string;
   special_requirements: string;
+  /** Comma-separated requirement keys that are only preferential. */
+  preferred_requirements: string;
   // extras da carga
   cargo_product: string;
   cargo_package_type: string;
@@ -110,7 +112,7 @@ export const EMPTY_FREIGHT_FORM: FreightForm = {
   price: "", driver_price: "", toll: "", fuel: "", escort: "", license: "", other_costs: "",
   priority: "normal",
   req_vehicle_type: "", req_body_type: "", req_capacity_kg: "", req_axles: "",
-  helpers_required: "nao", helpers_count: "", tracking_required: "sim", special_requirements: "",
+  helpers_required: "nao", helpers_count: "", tracking_required: "sim", special_requirements: "", preferred_requirements: "",
   cargo_product: "", cargo_package_type: "", cargo_dimensions: "", operation_type: "",
   antt_cargo_class: "carga_geral", antt_contract_type: "composicao",
   antt_operation_type: "lotacao", antt_high_performance: "nao", margin_amount: "",

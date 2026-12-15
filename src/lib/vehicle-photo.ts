@@ -42,7 +42,7 @@ export function isVehiclePhotoPath(vehicleId: string, path: unknown): path is st
 }
 
 function normalize(value: string | null | undefined): string {
-  return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^caminhao/, '');
 }
 
 export type VehicleMatch = 'match' | 'mismatch' | 'unknown';

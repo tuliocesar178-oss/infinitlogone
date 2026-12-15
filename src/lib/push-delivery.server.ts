@@ -164,7 +164,7 @@ export async function deliverNotification(notificationId: string) {
             details?.volumes ? `Volumes: ${details.volumes}` : null,
           ].filter(Boolean).join(" · ");
           pushTitle = `INFINITLOG | Novo frete${details?.code ? ` ${details.code}` : " disponível"}`;
-          pushBody = `Nova oportunidade! ${origin || "Coleta"} → ${destination || "Entrega"}. ${requirements ? `${requirements}. ` : ""}Valor ao motorista: R$ ${Number(offer?.offered_price ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.`;
+          pushBody = `Nova oportunidade! ${origin || "Coleta"} → ${destination || "Entrega"}. ${requirements ? `${requirements}. ` : ""}Valor ao motorista: R$ ${Number(offer?.offered_price ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}. Consulte os requisitos antes de aceitar.`;
         }
       } else {
         url = driver ? "/driver/fretes" : staff ? `/ops/pedidos/${orderId}` : "/client";

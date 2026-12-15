@@ -1,5 +1,14 @@
 # Roadmap
 
+## Oferta completa de frete para motoristas (15/12)
+- [x] Tela da oferta com valor, rota, requisitos do veículo (obrigatório/preferencial), carga, documentos, pagamento e contatos, só com dados do cadastro
+- [x] Compatibilidade do veículo conferida no banco em todo aceite; escolha de veículo; exceção da equipe com justificativa
+- [x] Aceite só pela oferta completa, com confirmação de leitura; recusa com motivo opcional
+- [x] Motorista sem veículo cadastrado aceita com aviso (confirmado pelo usuário)
+- [x] 12 testes de regras; teste no banco sem gravar (bloqueio, preferencial, exceção, aceite único, sem valores comerciais); tela conferida em celular de 360 px com motorista de teste: lista sem aceite direto, veículo incompatível bloqueado, troca para veículo compatível e aceite; dados de teste removidos
+- [ ] Não conferidos na tela: liberação de exceção pela equipe, marcação de preferencial no cadastro do frete, fotos da carga, notificação em celular real
+- [ ] Aceite de contraproposta pela lista ainda não passa pela confirmação de leitura (o banco confere o veículo)
+
 ## Motoristas online no cadastro (15/12)
 - [x] Inicialização online/disponível em todos os cadastros novos, sem alterar aprovação ou motoristas existentes
 - [x] Convites e edições não sobrescrevem disponibilidade manual

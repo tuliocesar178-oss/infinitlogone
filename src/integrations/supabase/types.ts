@@ -1055,6 +1055,9 @@ export type Database = {
           accepted_at: string | null
           accepted_lat: number | null
           accepted_lng: number | null
+          compatibility_exception_at: string | null
+          compatibility_exception_by: string | null
+          compatibility_exception_reason: string | null
           created_at: string
           driver_id: string
           expires_at: string | null
@@ -1063,12 +1066,16 @@ export type Database = {
           order_id: string
           status: Database["public"]["Enums"]["offer_status"]
           time_to_accept_seconds: number | null
+          vehicle_id: string | null
         }
         ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_lat?: number | null
           accepted_lng?: number | null
+          compatibility_exception_at?: string | null
+          compatibility_exception_by?: string | null
+          compatibility_exception_reason?: string | null
           created_at?: string
           driver_id: string
           expires_at?: string | null
@@ -1077,11 +1084,15 @@ export type Database = {
           order_id: string
           status?: Database["public"]["Enums"]["offer_status"]
           time_to_accept_seconds?: number | null
+          vehicle_id?: string | null
         }
         Update: {
           accepted_at?: string | null
           accepted_lat?: number | null
           accepted_lng?: number | null
+          compatibility_exception_at?: string | null
+          compatibility_exception_by?: string | null
+          compatibility_exception_reason?: string | null
           created_at?: string
           driver_id?: string
           expires_at?: string | null
@@ -1090,6 +1101,7 @@ export type Database = {
           order_id?: string
           status?: Database["public"]["Enums"]["offer_status"]
           time_to_accept_seconds?: number | null
+          vehicle_id?: string | null
         }
         Relationships: [
           {
@@ -1111,6 +1123,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "freight_offers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
             referencedColumns: ["id"]
           },
         ]
@@ -2091,6 +2110,7 @@ export type Database = {
           pickup_whatsapp: string | null
           pickup_window_end: string | null
           pickup_window_start: string | null
+          preferred_requirements: string[]
           price: number | null
           priority: string
           published_at: string | null
@@ -2224,6 +2244,7 @@ export type Database = {
           pickup_whatsapp?: string | null
           pickup_window_end?: string | null
           pickup_window_start?: string | null
+          preferred_requirements?: string[]
           price?: number | null
           priority?: string
           published_at?: string | null
@@ -2356,6 +2377,7 @@ export type Database = {
           pickup_whatsapp?: string | null
           pickup_window_end?: string | null
           pickup_window_start?: string | null
+          preferred_requirements?: string[]
           price?: number | null
           priority?: string
           published_at?: string | null
@@ -3297,6 +3319,7 @@ export type Database = {
           pickup_whatsapp: string | null
           pickup_window_end: string | null
           pickup_window_start: string | null
+          preferred_requirements: string[] | null
           price: number | null
           priority: string | null
           published_at: string | null
@@ -3430,6 +3453,7 @@ export type Database = {
           pickup_whatsapp?: string | null
           pickup_window_end?: string | null
           pickup_window_start?: string | null
+          preferred_requirements?: string[] | null
           price?: number | null
           priority?: string | null
           published_at?: string | null
@@ -3562,6 +3586,7 @@ export type Database = {
           pickup_whatsapp?: string | null
           pickup_window_end?: string | null
           pickup_window_start?: string | null
+          preferred_requirements?: string[] | null
           price?: number | null
           priority?: string | null
           published_at?: string | null
@@ -3678,10 +3703,20 @@ export type Database = {
     }
     Functions: {
       accept_freight_offer: {
-        Args: { _lat?: number; _lng?: number; _offer_id: string }
+        Args: {
+          _acknowledged?: boolean
+          _lat?: number
+          _lng?: number
+          _offer_id: string
+          _vehicle_id?: string
+        }
         Returns: Json
       }
       acknowledge_gps_sample: { Args: { _sample: Json }; Returns: Json }
+      allow_offer_vehicle_exception: {
+        Args: { _offer_id: string; _reason: string }
+        Returns: undefined
+      }
       can_access_direct_room: {
         Args: { _room_id: string; _user: string }
         Returns: boolean
@@ -3748,6 +3783,7 @@ export type Database = {
           room_id: string
         }[]
       }
+      get_driver_offer: { Args: { _offer_id: string }; Returns: Json }
       get_incident_categories: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3824,6 +3860,11 @@ export type Database = {
       normalize_registration_phone: {
         Args: { _phone: string }
         Returns: string
+      }
+      normalize_vehicle_term: { Args: { _value: string }; Returns: string }
+      offer_vehicle_checks: {
+        Args: { _order_id: string; _vehicle_id: string }
+        Returns: Json
       }
       override_arrival: { Args: { _order_id: string }; Returns: undefined }
       owns_client_registration: { Args: { _client: string }; Returns: boolean }

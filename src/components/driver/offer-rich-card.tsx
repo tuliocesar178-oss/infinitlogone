@@ -105,8 +105,7 @@ export function OfferRichCard({
   onRespondCounteroffer: (negotiationId: string, decision: "accepted" | "declined") => Promise<void>;
   driverPos?: [number, number] | null;
 }) {
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState<null | "accept" | "decline">(null);
+  const [busy, setBusy] = useState<null | "decline">(null);
   const [respondingCounter, setRespondingCounter] = useState(false);
 
   const distanceKm =
@@ -131,41 +130,14 @@ export function OfferRichCard({
   const netEstimate = gross - fuelCost - tollCost;
   const marginPct = gross > 0 ? (netEstimate / gross) * 100 : 0;
 
-  async function respond(action: "accept" | "decline") {
-    setBusy(action);
+  /** Acceptance happens only on the full offer screen, after the requirements are shown. */
+  async function decline() {
+    setBusy("decline");
     try {
-      if (!order) throw new Error("Pedido não encontrado");
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) throw new Error("Usuário não autenticado");
-
-      if (action === "accept") {
-        const { data, error } = await supabase.rpc("accept_freight_offer", {
-          _offer_id: offer.id,
-          _lat: driverPos?.[1],
-          _lng: driverPos?.[0],
-        });
-        if (error) throw error;
-
-        const result = data as { ok?: boolean; reason?: string };
-        if (!result?.ok) {
-          if (result?.reason === "already_assigned") {
-            throw new Error("Esta rota já foi aceita por outro motorista.");
-          }
-          throw new Error("Esta rota não está mais disponível.");
-        }
-
-        toast.success("Rota aceita! Vá para Minhas Rotas.");
-        navigate({ to: "/driver/fretes" });
-      } else {
-        const { error } = await supabase
-          .from("freight_offers")
-          .update({ status: "declined" })
-          .eq("id", offer.id);
-        if (error) throw error;
-        toast.success("Oferta recusada");
-      }
+      const { data, error } = await supabase.rpc("decline_freight_offer", { _offer_id: offer.id });
+      if (error || !(data as { ok?: boolean } | null)?.ok) throw new Error("Não foi possível recusar a oferta.");
+      toast.success("Oferta recusada");
     } catch (e) {
-      console.error("Erro no aceite:", e);
       toast.error(e instanceof Error ? e.message : "Erro ao processar");
     } finally {
       setBusy(null);
@@ -409,7 +381,7 @@ export function OfferRichCard({
       {!pendingCounteroffer && <div className="flex gap-3 p-4 bg-surface">
         <button
           disabled={!!busy || offer.status === "negotiating"}
-          onClick={() => respond("decline")}
+          onClick={() => void decline()}
           className="flex-1 rounded-2xl border border-border bg-background py-4 text-sm font-bold uppercase tracking-widest hover:bg-accent disabled:opacity-40"
         >
           <X className="h-4 w-4" /> Recusar
@@ -422,11 +394,11 @@ export function OfferRichCard({
           <MessageCircle className="h-4 w-4" /> Negociar
         </button>
         <button
-          disabled={!!busy || offer.status === "negotiating"}
-          onClick={() => respond("accept")}
+          disabled={!!busy}
+          onClick={onOpenDetails}
           className="flex-[1.5] rounded-2xl bg-brand py-4 text-sm font-black uppercase tracking-widest text-brand-foreground shadow-lg shadow-brand/20 hover:opacity-90 disabled:opacity-40"
         >
-          <Check className="h-4 w-4" /> Aceitar
+          Ver oferta
         </button>
       </div>}
 

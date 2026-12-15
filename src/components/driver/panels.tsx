@@ -89,40 +89,15 @@ export function OfferCard({
     );
   }, [driverPos, order]);
 
-  async function respond(action: "accept" | "decline") {
+  /** Acceptance happens only on the full offer screen, after the requirements are shown. */
+  async function decline() {
     try {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) throw new Error("Usuário não autenticado");
-
-      if (action === "accept") {
-        // Atualizar apenas a oferta; o gatilho no banco cuida do pedido
-        const { error: offerError } = await supabase
-          .from("freight_offers")
-          .update({
-            status: "accepted",
-            accepted_at: new Date().toISOString(),
-            driver_id: userData.user.id
-          })
-          .eq("id", offer.id);
-        
-        if (offerError) throw offerError;
-
-        toast.success("Oferta aceita");
-        qc.invalidateQueries({ queryKey: ["driver-offers", userId] });
-        qc.invalidateQueries({ queryKey: ["driver-active", userId] });
-        qc.invalidateQueries({ queryKey: ["driver-freights", userId] });
-      } else {
-        const { error } = await supabase
-          .from("freight_offers")
-          .update({ status: "declined" })
-          .eq("id", offer.id);
-        if (error) throw error;
-        toast.success("Oferta recusada");
-        qc.invalidateQueries({ queryKey: ["driver-offers", userId] });
-      }
+      const { data, error } = await supabase.rpc("decline_freight_offer", { _offer_id: offer.id });
+      if (error || !(data as { ok?: boolean } | null)?.ok) throw new Error("Não foi possível recusar a oferta.");
+      toast.success("Oferta recusada");
+      qc.invalidateQueries({ queryKey: ["driver-offers", userId] });
       onChanged?.();
     } catch (e) {
-      console.error("Erro no aceite:", e);
       toast.error(e instanceof Error ? e.message : "Erro");
     }
   }
@@ -201,7 +176,7 @@ export function OfferCard({
         </div>
       </div>
       <div className="grid grid-cols-4 gap-2 p-4" onClick={(e) => e.stopPropagation()}>
-        <button onClick={() => respond("decline")}
+        <button onClick={() => void decline()}
           title="Recusar"
           className="flex items-center justify-center rounded-xl border border-border bg-background py-3 text-sm font-semibold hover:bg-accent text-red-500">
           <X className="h-5 w-5" />
@@ -217,9 +192,9 @@ export function OfferCard({
           className="flex items-center justify-center rounded-xl border border-border bg-background py-3 text-sm font-semibold hover:bg-accent">
           <MessageCircle className="h-5 w-5" />
         </Link>
-        <button onClick={() => respond("accept")}
+<button onClick={() => navigate({ to: "/driver/ofertas/$id", params: { id: offer.id } })}
           className="flex items-center justify-center gap-1 rounded-xl bg-brand py-3 text-sm font-bold text-brand-foreground hover:opacity-90">
-          <Check className="h-5 w-5" /> Aceitar
+          Ver oferta
         </button>
       </div>
     </div>
