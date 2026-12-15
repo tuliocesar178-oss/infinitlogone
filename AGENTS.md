@@ -34,6 +34,7 @@
 - Never compare float8 coordinates with exact equality in API filters; reads may return fewer digits than stored, so use a 1e-6° tolerance range (~0.1 m) for route concurrency guards.
 - Keep commercial order reads behind an authorized read-only view, base-table driver reads column-limited, and driver payment sources independent; database acceptance and margin triggers enforce value integrity without rewriting legacy amounts.
 - Operational route maps reuse the authorized operation-board query, shared realtime hook and TrackingMap workspace; paired coordinate/timestamp precedence and configurable deadline rules prevent divergent tracking signals.
+- Restore older board snapshots through src/lib/operation-board-cache.ts before hydration; missing collections stay empty until refresh.
 - Driver evidence categories map onto existing attachment kinds with category metadata and unique per-photo IDs; camera/gallery selections append files while preserving existing stage confirmation and private storage permissions.
 - Push notifications use separate versioned full-color icons and transparent monochrome badges; update the existing messaging registration without replacing subscriptions so Android can render branding correctly.
 - Automatic address lookup uses per-field-group debounced identity guards and ordered address/postcode/neighborhood/city fallbacks; approximate results never confirm a route or overwrite typed fields.

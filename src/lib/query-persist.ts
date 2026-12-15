@@ -1,4 +1,5 @@
-import { dehydrate, hydrate, type QueryClient } from "@tanstack/react-query";
+import { dehydrate, hydrate, type DehydratedState, type QueryClient } from "@tanstack/react-query";
+import { normalizeOperationBoardCache } from "@/lib/operation-board-cache";
 
 const CACHE_KEY = "infinitlog-offline-cache";
 const MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 dias de dados offline
@@ -25,7 +26,7 @@ export function enableOfflinePersistence(queryClient: QueryClient): () => void {
             .getQueryCache()
             .getAll()
             .some((query) => query.state.status === "success");
-          if (!hasFreshData) hydrate(queryClient, snapshot.state);
+          if (!hasFreshData) hydrate(queryClient, normalizeOperationBoardCache(snapshot.state as DehydratedState));
         } else {
           window.localStorage.removeItem(CACHE_KEY);
         }
