@@ -281,6 +281,20 @@
       "when": 1797300023947,
       "tag": "0039_complete_driver_offer_requirements",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797513086049,
+      "tag": "0040_finance_payment_flow",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797513213258,
+      "tag": "0041_finance_receipt_access",
+      "breakpoints": true
     }
   ]
 }

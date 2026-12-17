@@ -8,6 +8,8 @@ import { CircleDollarSign, Clock, Truck, Wallet } from "lucide-react";
 import { STATUS_LABEL } from "@/lib/order-status";
 import { getDriverFinancials } from "@/lib/secure-driver-financials.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { driverPaymentLabel } from "@/lib/finance-flow";
+import type { DriverPaymentStatus } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/driver/faturamento")({
   head: () => ({ meta: [
@@ -77,7 +79,7 @@ function DriverBilling() {
     queryKey: ['driver-payments', userId, start, end],
     queryFn: async () => {
       const { data, error } = await supabase.from('driver_payments')
-        .select('order_id,status,gross_amount,net_amount,paid_amount,paid_at,created_at')
+        .select('order_id,status,gross_amount,net_amount,paid_amount,paid_at,created_at,pending_reason')
         .eq('driver_id', userId).gte('created_at', start).lt('created_at', end);
       if (error) throw error;
       return data ?? [];
@@ -152,7 +154,7 @@ function DriverBilling() {
           <div className="rounded-xl border border-border bg-surface p-4 text-sm text-muted-foreground">Nenhum frete aguardando pagamento.</div>
         ) : (
           <ul className="space-y-2">
-            {awaitingPay.map((o) => <FreightLine key={o.id} o={o} />)}
+            {awaitingPay.map((o) => <FreightLine key={o.id} o={o} payment={payments.find((p) => p.order_id === o.id)} />)}
           </ul>
         )}
       </section>
@@ -163,7 +165,7 @@ function DriverBilling() {
           <div className="rounded-xl border border-border bg-surface p-4 text-sm text-muted-foreground">Nenhum pagamento registrado no período.</div>
         ) : (
           <ul className="space-y-2">
-            {paid.map((o) => <FreightLine key={o.id} o={o} />)}
+            {paid.map((o) => <FreightLine key={o.id} o={o} payment={payments.find((p) => p.order_id === o.id)} />)}
           </ul>
         )}
       </section>
@@ -188,14 +190,20 @@ function Metric({ label, value, icon, tone = "default" }: { label: string; value
   );
 }
 
-function FreightLine({ o }: { o: any }) {
+function FreightLine({ o, payment }: { o: any; payment?: { status: DriverPaymentStatus; pending_reason: string | null } | undefined }) {
   return (
-    <li className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-sm">
+    <li className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
       <div className="min-w-0">
         <div className="font-mono text-xs font-semibold">{o.code}</div>
         <div className="truncate text-xs text-muted-foreground">
           {o.origin_city ?? "—"} → {o.destination_city ?? "—"} · {STATUS_LABEL[o.status] ?? o.status}
         </div>
+        {payment ? (
+          <div className="mt-1 text-xs font-medium">
+            {driverPaymentLabel(payment.status)}
+            {payment.status === "pendencia" && payment.pending_reason ? <span className="font-normal text-muted-foreground"> — {payment.pending_reason}</span> : null}
+          </div>
+        ) : null}
       </div>
       <div className="text-right">
         <div className="font-semibold">{driverValueLabel(o.driver_amount)}</div>

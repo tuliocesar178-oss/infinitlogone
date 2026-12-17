@@ -639,6 +639,7 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           bank_snapshot: NonNullable<Json>
+          confirmed_at: string | null
           created_at: string
           delivered_at: string | null
           discounts_amount: number
@@ -654,8 +655,15 @@ export type Database = {
           payment_account: string | null
           payment_bank: string | null
           payment_method: string | null
+          payment_reference: string | null
           pending_reason: string | null
+          receipt_exception_reason: string | null
+          receipt_mime: string | null
+          receipt_path: string | null
+          receipt_uploaded_at: string | null
           receipt_url: string | null
+          review_started_at: string | null
+          review_started_by: string | null
           scheduled_for: string | null
           status: Database["public"]["Enums"]["driver_payment_status"]
           updated_at: string
@@ -666,6 +674,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           bank_snapshot?: NonNullable<Json>
+          confirmed_at?: string | null
           created_at?: string
           delivered_at?: string | null
           discounts_amount?: number
@@ -681,8 +690,15 @@ export type Database = {
           payment_account?: string | null
           payment_bank?: string | null
           payment_method?: string | null
+          payment_reference?: string | null
           pending_reason?: string | null
+          receipt_exception_reason?: string | null
+          receipt_mime?: string | null
+          receipt_path?: string | null
+          receipt_uploaded_at?: string | null
           receipt_url?: string | null
+          review_started_at?: string | null
+          review_started_by?: string | null
           scheduled_for?: string | null
           status?: Database["public"]["Enums"]["driver_payment_status"]
           updated_at?: string
@@ -692,6 +708,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           bank_snapshot?: NonNullable<Json>
+          confirmed_at?: string | null
           created_at?: string
           delivered_at?: string | null
           discounts_amount?: number
@@ -707,8 +724,15 @@ export type Database = {
           payment_account?: string | null
           payment_bank?: string | null
           payment_method?: string | null
+          payment_reference?: string | null
           pending_reason?: string | null
+          receipt_exception_reason?: string | null
+          receipt_mime?: string | null
+          receipt_path?: string | null
+          receipt_uploaded_at?: string | null
           receipt_url?: string | null
+          review_started_at?: string | null
+          review_started_by?: string | null
           scheduled_for?: string | null
           status?: Database["public"]["Enums"]["driver_payment_status"]
           updated_at?: string
@@ -3717,6 +3741,10 @@ export type Database = {
         Args: { _offer_id: string; _reason: string }
         Returns: undefined
       }
+      assert_payment_receipt: {
+        Args: { _mime: string; _path: string; _payment: string }
+        Returns: undefined
+      }
       can_access_direct_room: {
         Args: { _room_id: string; _user: string }
         Returns: boolean
@@ -3764,6 +3792,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      delivery_evidence_status: { Args: { _order: string }; Returns: Json }
+      driver_bank_snapshot: { Args: { _driver: string }; Returns: Json }
       driver_uses_vehicle: {
         Args: { _user: string; _vehicle: string }
         Returns: boolean
@@ -3783,7 +3813,13 @@ export type Database = {
           room_id: string
         }[]
       }
+      get_delivery_reviews: { Args: Record<PropertyKey, never>; Returns: Json }
       get_driver_offer: { Args: { _offer_id: string }; Returns: Json }
+      get_finance_payments: {
+        Args: { _from?: string; _history?: boolean; _to?: string }
+        Returns: Json
+      }
+      get_freight_timeline: { Args: { _order_id: string }; Returns: Json }
       get_incident_categories: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3835,6 +3871,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      log_payment_event: {
+        Args: {
+          _action: string
+          _from: Database["public"]["Enums"]["driver_payment_status"]
+          _meta: Json
+          _notes: string
+          _payment: string
+          _reason: string
+          _to: Database["public"]["Enums"]["driver_payment_status"]
+        }
+        Returns: undefined
+      }
       manage_driver_incident: {
         Args: {
           _action: string
@@ -3846,6 +3894,10 @@ export type Database = {
           _status?: string
         }
         Returns: undefined
+      }
+      manage_driver_payment: {
+        Args: { _action: string; _payment_id: string; _reason?: string }
+        Returns: Json
       }
       manage_operation_board_incident: {
         Args: {
@@ -3868,8 +3920,39 @@ export type Database = {
       }
       override_arrival: { Args: { _order_id: string }; Returns: undefined }
       owns_client_registration: { Args: { _client: string }; Returns: boolean }
+      payment_receipt_days: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      register_driver_payment: {
+        Args: {
+          _exception_reason?: string
+          _method: string
+          _notes?: string
+          _paid_amount: number
+          _paid_at: string
+          _payment_id: string
+          _receipt_mime?: string
+          _receipt_path?: string
+          _reference: string
+        }
+        Returns: Json
+      }
+      replace_payment_receipt: {
+        Args: {
+          _mime: string
+          _path: string
+          _payment_id: string
+          _reason: string
+        }
+        Returns: undefined
+      }
       respond_freight_counteroffer: {
         Args: { _decision: string; _negotiation_id: string }
+        Returns: Json
+      }
+      review_delivery_for_payment: {
+        Args: { _action: string; _payment_id: string; _reason?: string }
         Returns: Json
       }
       review_driver_signup: {
@@ -3925,6 +4008,7 @@ export type Database = {
         Args: { _path: string; _vehicle: string }
         Returns: string
       }
+      staff_display_name: { Args: { _user: string }; Returns: string }
       submit_freight_counteroffer: {
         Args: { _amount: number; _note?: string; _offer_id: string }
         Returns: Json

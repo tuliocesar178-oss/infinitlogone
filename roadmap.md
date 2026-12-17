@@ -1,5 +1,17 @@
 # Roadmap
 
+## Fluxo financeiro e pagamento de fretes (17/12)
+- [x] Regras no banco: conferência operacional, aprovação com documentos obrigatórios, registro de pagamento com comprovante, bloqueio de duplicidade, estorno e reabertura como eventos separados, histórico que as telas não editam
+- [x] Comprovante: 7 dias na linha do tempo; depois, financeiro e administrador abrem pelo Histórico (resposta do usuário); nada é apagado
+- [x] Conferência de entregas (operação), Financeiro com linha do tempo por etapas, PAGAR FRETE, Histórico com filtros, busca e exportação, linha do tempo no detalhe do frete, status para o motorista
+- [x] 14 testes de regras; teste no banco sem gravar (permissões de financeiro, motorista e cliente, documentos obrigatórios, aprovação, duplicidade, 7 dias, estorno); telas conferidas com usuário de teste em computador e celular; dados de teste removidos
+- [ ] Clique em "Aprovar entrega" não foi feito na tela (avisaria o financeiro real); a aprovação foi conferida no banco
+- [ ] Tela com perfil só Financeiro e só Logística não conferida (teste usou administrador); as permissões desses perfis foram conferidas no banco
+- [ ] Pagamento parcial: desligado (opcional no documento) — aguarda decisão do usuário
+- [ ] Observações do motorista na entrega: o app ainda não coleta esse campo
+- [ ] Atualização da linha do tempo: a cada 20 segundos, não instantânea
+- [ ] Quem confere: administrador e logística; supervisor e operacional ficam de fora por não terem acesso aos arquivos da entrega — aguarda decisão do usuário
+
 ## Oferta completa de frete para motoristas (15/12)
 - [x] Tela da oferta com valor, rota, requisitos do veículo (obrigatório/preferencial), carga, documentos, pagamento e contatos, só com dados do cadastro
 - [x] Compatibilidade do veículo conferida no banco em todo aceite; escolha de veículo; exceção da equipe com justificativa

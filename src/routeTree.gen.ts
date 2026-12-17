@@ -46,6 +46,7 @@ import { Route as AuthenticatedOpsIndexRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedOpsCentralRouteImport } from './routes/_authenticated/ops.central'
 import { Route as AuthenticatedOpsChatRouteImport } from './routes/_authenticated/ops.chat'
 import { Route as AuthenticatedOpsClientesRouteImport } from './routes/_authenticated/ops.clientes'
+import { Route as AuthenticatedOpsConferenciaRouteImport } from './routes/_authenticated/ops.conferencia'
 import { Route as AuthenticatedOpsEquipeRouteImport } from './routes/_authenticated/ops.equipe'
 import { Route as AuthenticatedOpsFaturamentoRouteImport } from './routes/_authenticated/ops.faturamento'
 import { Route as AuthenticatedOpsFinanceiroRouteImport } from './routes/_authenticated/ops.financeiro'
@@ -268,6 +269,12 @@ const AuthenticatedOpsClientesRoute =
     path: '/clientes',
     getParentRoute: () => AuthenticatedOpsRoute,
   } as any)
+const AuthenticatedOpsConferenciaRoute =
+  AuthenticatedOpsConferenciaRouteImport.update({
+    id: '/conferencia',
+    path: '/conferencia',
+    getParentRoute: () => AuthenticatedOpsRoute,
+  } as any)
 const AuthenticatedOpsEquipeRoute = AuthenticatedOpsEquipeRouteImport.update({
   id: '/equipe',
   path: '/equipe',
@@ -433,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/ops/central': typeof AuthenticatedOpsCentralRoute
   '/ops/chat': typeof AuthenticatedOpsChatRoute
   '/ops/clientes': typeof AuthenticatedOpsClientesRoute
+  '/ops/conferencia': typeof AuthenticatedOpsConferenciaRoute
   '/ops/equipe': typeof AuthenticatedOpsEquipeRoute
   '/ops/faturamento': typeof AuthenticatedOpsFaturamentoRoute
   '/ops/financeiro': typeof AuthenticatedOpsFinanceiroRoute
@@ -490,6 +498,7 @@ export interface FileRoutesByTo {
   '/ops/central': typeof AuthenticatedOpsCentralRoute
   '/ops/chat': typeof AuthenticatedOpsChatRoute
   '/ops/clientes': typeof AuthenticatedOpsClientesRoute
+  '/ops/conferencia': typeof AuthenticatedOpsConferenciaRoute
   '/ops/equipe': typeof AuthenticatedOpsEquipeRoute
   '/ops/faturamento': typeof AuthenticatedOpsFaturamentoRoute
   '/ops/financeiro': typeof AuthenticatedOpsFinanceiroRoute
@@ -552,6 +561,7 @@ export interface FileRoutesById {
   '/_authenticated/ops/central': typeof AuthenticatedOpsCentralRoute
   '/_authenticated/ops/chat': typeof AuthenticatedOpsChatRoute
   '/_authenticated/ops/clientes': typeof AuthenticatedOpsClientesRoute
+  '/_authenticated/ops/conferencia': typeof AuthenticatedOpsConferenciaRoute
   '/_authenticated/ops/equipe': typeof AuthenticatedOpsEquipeRoute
   '/_authenticated/ops/faturamento': typeof AuthenticatedOpsFaturamentoRoute
   '/_authenticated/ops/financeiro': typeof AuthenticatedOpsFinanceiroRoute
@@ -614,6 +624,7 @@ export interface FileRouteTypes {
     | '/ops/central'
     | '/ops/chat'
     | '/ops/clientes'
+    | '/ops/conferencia'
     | '/ops/equipe'
     | '/ops/faturamento'
     | '/ops/financeiro'
@@ -671,6 +682,7 @@ export interface FileRouteTypes {
     | '/ops/central'
     | '/ops/chat'
     | '/ops/clientes'
+    | '/ops/conferencia'
     | '/ops/equipe'
     | '/ops/faturamento'
     | '/ops/financeiro'
@@ -732,6 +744,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ops/central'
     | '/_authenticated/ops/chat'
     | '/_authenticated/ops/clientes'
+    | '/_authenticated/ops/conferencia'
     | '/_authenticated/ops/equipe'
     | '/_authenticated/ops/faturamento'
     | '/_authenticated/ops/financeiro'
@@ -1034,6 +1047,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpsClientesRouteImport
       parentRoute: typeof AuthenticatedOpsRoute
     }
+    '/_authenticated/ops/conferencia': {
+      id: '/_authenticated/ops/conferencia'
+      path: '/conferencia'
+      fullPath: '/ops/conferencia'
+      preLoaderRoute: typeof AuthenticatedOpsConferenciaRouteImport
+      parentRoute: typeof AuthenticatedOpsRoute
+    }
     '/_authenticated/ops/equipe': {
       id: '/_authenticated/ops/equipe'
       path: '/equipe'
@@ -1264,6 +1284,7 @@ interface AuthenticatedOpsRouteChildren {
   AuthenticatedOpsCentralRoute: typeof AuthenticatedOpsCentralRoute
   AuthenticatedOpsChatRoute: typeof AuthenticatedOpsChatRoute
   AuthenticatedOpsClientesRoute: typeof AuthenticatedOpsClientesRoute
+  AuthenticatedOpsConferenciaRoute: typeof AuthenticatedOpsConferenciaRoute
   AuthenticatedOpsEquipeRoute: typeof AuthenticatedOpsEquipeRoute
   AuthenticatedOpsFaturamentoRoute: typeof AuthenticatedOpsFaturamentoRoute
   AuthenticatedOpsFinanceiroRoute: typeof AuthenticatedOpsFinanceiroRoute
@@ -1289,6 +1310,7 @@ const AuthenticatedOpsRouteChildren: AuthenticatedOpsRouteChildren = {
   AuthenticatedOpsCentralRoute: AuthenticatedOpsCentralRoute,
   AuthenticatedOpsChatRoute: AuthenticatedOpsChatRoute,
   AuthenticatedOpsClientesRoute: AuthenticatedOpsClientesRoute,
+  AuthenticatedOpsConferenciaRoute: AuthenticatedOpsConferenciaRoute,
   AuthenticatedOpsEquipeRoute: AuthenticatedOpsEquipeRoute,
   AuthenticatedOpsFaturamentoRoute: AuthenticatedOpsFaturamentoRoute,
   AuthenticatedOpsFinanceiroRoute: AuthenticatedOpsFinanceiroRoute,

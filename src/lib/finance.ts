@@ -2,16 +2,16 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type DriverPaymentStatus = Database["public"]["Enums"]["driver_payment_status"];
 
-/** Rótulos amigáveis em português para os status de pagamento de motorista. */
+/** Rótulos do fluxo oficial: entrega → conferência operacional → financeiro → pago. */
 export const PAYMENT_STATUS_LABEL: Record<DriverPaymentStatus, string> = {
-  aguardando_analise: "Aguardando análise",
-  em_conferencia: "Em conferência",
+  aguardando_analise: "Aguardando conferência operacional",
+  em_conferencia: "Em conferência operacional",
   pendencia: "Com pendência",
-  aprovado: "Aprovado",
-  agendado: "Agendado",
-  pago: "Pago",
+  aprovado: "Aprovado para pagamento",
+  agendado: "Pagamento em processamento",
+  pago: "Pagamento realizado",
   cancelado: "Cancelado",
-  devolvido: "Devolvido",
+  devolvido: "Pagamento estornado",
 };
 
 export const PAYMENT_STATUS_ORDER: DriverPaymentStatus[] = [
@@ -25,21 +25,22 @@ export const PAYMENT_STATUS_ORDER: DriverPaymentStatus[] = [
   "cancelado",
 ];
 
-/** Classes de cor (tokens semânticos + paleta de estado) por status. */
+/** Indicador visual por status, só com tokens do tema. */
 export function paymentStatusChip(status: DriverPaymentStatus): string {
   switch (status) {
     case "pago":
-      return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+      return "border-success/40 bg-success/15 text-foreground";
     case "aprovado":
+      return "border-brand/40 bg-brand/15 text-foreground";
     case "agendado":
-      return "bg-sky-500/10 text-sky-600 dark:text-sky-400";
+      return "border-primary/40 bg-primary/10 text-foreground";
     case "pendencia":
     case "devolvido":
-      return "bg-amber-500/10 text-amber-600 dark:text-amber-400";
+      return "border-warning/50 bg-warning/20 text-foreground";
     case "cancelado":
-      return "bg-destructive/10 text-destructive";
+      return "border-destructive/40 bg-destructive/10 text-destructive";
     default:
-      return "bg-muted text-muted-foreground";
+      return "border-border bg-muted text-muted-foreground";
   }
 }
 

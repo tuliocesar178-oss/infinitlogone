@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import {
+import { ClipboardCheck,
   AlertTriangle,
   BarChart3,
   Bell,
@@ -54,6 +54,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
         { label: "Equipe", to: "/ops/equipe", icon: Users, match: (p) => p.startsWith("/ops/equipe") },
         { label: "Veículos", to: "/ops/veiculos", icon: Truck, match: (p) => p.startsWith("/ops/veiculos") },
         { label: "Rastreamento", to: "/ops/rastreamento", icon: MapPin, match: (p) => p.startsWith("/ops/rastreamento") },
+        { label: "Conferência de entregas", to: "/ops/conferencia", icon: ClipboardCheck, match: (p) => p.startsWith("/ops/conferencia") },
         { label: "Ocorrências", to: "/ops/ocorrencias", icon: AlertTriangle, match: (p) => p === "/ops/ocorrencias" },
         { label: "Chat da Operação", to: "/ops/chat", icon: MessageSquare, match: (p) => p.startsWith("/ops/chat") },
       ],
@@ -80,6 +81,7 @@ export const NAV_GROUPS: Record<string, { label: string; items: NavItem[] }[]> =
         { label: "Motoristas", to: "/ops/motoristas", icon: Truck, match: (p) => p.startsWith("/ops/motoristas") },
         { label: "Veículos", to: "/ops/veiculos", icon: Truck, match: (p) => p.startsWith("/ops/veiculos") },
         { label: "Rastreamento", to: "/ops/rastreamento", icon: MapPin, match: (p) => p.startsWith("/ops/rastreamento") },
+        { label: "Conferência de entregas", to: "/ops/conferencia", icon: ClipboardCheck, match: (p) => p.startsWith("/ops/conferencia") },
         { label: "Ocorrências", to: "/ops/ocorrencias", icon: AlertTriangle, match: (p) => p === "/ops/ocorrencias" },
         { label: "Chat da Operação", to: "/ops/chat", icon: MessageSquare, match: (p) => p.startsWith("/ops/chat") },
       ],

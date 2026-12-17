@@ -20,6 +20,7 @@ import { workAddress, workStatusLabel, type Work } from "@/lib/work";
 import { z } from "zod";
 import { CompletenessNotice } from '@/components/ops/completeness-notice';
 import { EditAddresses } from '@/components/addresses/edit-addresses';
+import { FreightTimeline } from '@/components/finance/freight-timeline';
 
 export const Route = createFileRoute("/_authenticated/ops/pedidos/$id")({
   validateSearch: (search: Record<string, unknown>) => z.object({
@@ -234,7 +235,11 @@ function OrderDetail() {
 
                 <Attachments orderId={id} currentStatus={order.status} />
 
-                <Panel title="Linha do tempo">
+                <Panel title="Linha do tempo operacional e financeira">
+                  <FreightTimeline orderId={id} />
+                </Panel>
+
+                <Panel title="Histórico de status">
                   <ul className="space-y-3 text-sm">
                     {(eventsQ.data ?? []).map((e) => (
                       <li key={e.id} className="flex items-start justify-between gap-3">
