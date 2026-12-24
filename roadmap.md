@@ -1,5 +1,10 @@
 # Roadmap
 
+## Reformulação visual da homepage (24/12)
+- [x] Homepage pública: cabeçalho compacto, rastreamento, acessos por perfil, diferenciais e jornada ilustrativa; login, instalação e cadastros preservados
+- [x] 360, 390, 430 px e desktop sem rolagem horizontal; validação, consulta real com código inexistente, três acessos ao login e instruções de instalação conferidos; 2 testes de formato passaram
+- [ ] Contato comercial: aguardando WhatsApp ou link de suporte do usuário
+
 ## Reservas de frete com início na data agendada (24/12)
 - [x] Regras no banco: frete imediato ou agendado, bloqueio de início e de rastreamento antes da data, reagendamento auditado, liberação antecipada e reatribuição com justificativa, lembretes sem duplicar, alerta de atraso; teste no banco sem gravar passou
 - [ ] Aplicativo do motorista (não iniciado): Minhas Reservas (disponíveis e aceitas), botão INICIAR FRETE bloqueado até a data, reserva fora dos fretes em execução e do rastreamento, selo de reserva nas ofertas

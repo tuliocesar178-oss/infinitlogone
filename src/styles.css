@@ -221,3 +221,44 @@
   font-size: 1.05rem;
   font-weight: 600;
 }
+
+/* Homepage-only identity: no operational screens or global theme are changed. */
+@theme inline {
+  --color-home-navy: var(--home-navy);
+  --color-home-panel: var(--home-panel);
+  --color-home-ink: var(--home-ink);
+  --color-home-action: var(--home-action);
+  --color-home-action-foreground: var(--home-action-foreground);
+}
+.home-public {
+  --home-navy: oklch(0.2 0.055 262);
+  --home-panel: oklch(0.25 0.06 260);
+  --home-ink: oklch(0.98 0.005 250);
+  --home-action: oklch(0.51 0.2 258);
+  --home-action-foreground: oklch(0.99 0 0);
+}
+.home-hero {
+  background-image: radial-gradient(ellipse at 85% 40%, color-mix(in oklab, var(--cyan) 12%, transparent), transparent 60%);
+}
+.home-route-art {
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--home-ink) 12%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.home-eyebrow {
+  color: var(--brand);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.home-public a:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+@media (min-width: 1024px) {
+  .home-journey li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 20px;
+    left: 40px;
+    width: calc(100% - 24px);
+    border-top: 1px dashed color-mix(in oklab, var(--brand) 30%, transparent);
+  }
+}
