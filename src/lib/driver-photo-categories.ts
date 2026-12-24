@@ -11,5 +11,9 @@ export function driverPhotoCategories(stage: "pickup" | "delivery") {
   return [...original, ...EXTRA_PHOTO_CATEGORIES];
 }
 export interface DriverPhotoSelection { id: string; file: File; category: string; kind: string; label: string; }
+export interface DriverPhotoCategory { value: string; kind: string; label: string; }
+export function selectDriverPhotos(files: File[], category: DriverPhotoCategory): DriverPhotoSelection[] {
+  return files.map(file => ({ id: crypto.randomUUID(), file, category: category.value, kind: category.kind, label: category.label }));
+}
 export function appendDriverPhotos(previous: DriverPhotoSelection[], incoming: DriverPhotoSelection[]) { return [...previous, ...incoming]; }
 export function driverPhotoPath(orderId: string, id: string, fileName: string) { return `${orderId}/driver-photo-${id}-${fileName.replace(/[^\w.\-]/g, "_")}`; }

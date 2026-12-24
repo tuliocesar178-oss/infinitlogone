@@ -1,5 +1,10 @@
 # Roadmap
 
+## Cartões de fotos do motorista (24/12)
+- [x] Substituir seletor por cartões nas evidências de coleta e entrega; clique abre captura na categoria escolhida, com galeria por cartão e contador de fotos selecionadas
+- [x] Preservar categorias, múltiplos arquivos, substituição, remoção e envio existentes; 13 testes passaram; formulário de entrega conferido em 394 px nos temas claro e escuro, sem enviar arquivos nem concluir frete real
+- [ ] Câmera física no Android/iPhone: depende de teste no aparelho; captura nativa solicitada com câmera traseira preferencial
+
 ## Reformulação visual da homepage (24/12)
 - [x] Homepage pública: cabeçalho compacto, rastreamento, acessos por perfil, diferenciais e jornada ilustrativa; login, instalação e cadastros preservados
 - [x] 360, 390, 430 px e desktop sem rolagem horizontal; validação, consulta real com código inexistente, três acessos ao login e instruções de instalação conferidos; 2 testes de formato passaram
