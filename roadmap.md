@@ -2,8 +2,10 @@
 
 ## Reservas de frete com início na data agendada (24/12)
 - [x] Regras no banco: frete imediato ou agendado, bloqueio de início e de rastreamento antes da data, reagendamento auditado, liberação antecipada e reatribuição com justificativa, lembretes sem duplicar, alerta de atraso; teste no banco sem gravar passou
-- [ ] Aplicativo do motorista: Minhas Reservas (disponíveis e aceitas), início bloqueado até a data, reserva fora dos fretes em execução
-- [ ] Operação: tipo do frete no cadastro, painel de reservas, reagendar, liberar início antecipado, reatribuir, regras ajustáveis
+- [ ] Aplicativo do motorista (não iniciado): Minhas Reservas (disponíveis e aceitas), botão INICIAR FRETE bloqueado até a data, reserva fora dos fretes em execução e do rastreamento, selo de reserva nas ofertas
+- [x] Regras das telas prontas e testadas (src/lib/reservations.ts, 11 testes): estados, bloqueio, mensagem exigida, horário de Brasília, indicadores, validação do cadastro
+- [ ] Operação (não iniciado): escolha Imediato/Agendado no cadastro do frete (sem isso nenhuma reserva é criada), indicadores de reservas no Painel Operacional, reagendar, liberar início antecipado e reatribuir no detalhe do frete, regras ajustáveis na Administração, texto das notificações de reserva no celular, ocultar alerta de GPS para reserva não iniciada
+- [ ] Verificação automática dos lembretes: liga sozinha na primeira reserva aceita; o acionamento real ainda não foi conferido
 - [ ] Momento da liberação no dia da coleta: em uso desde a 0h — aguarda resposta do usuário
 
 ## Fluxo financeiro e pagamento de fretes (17/12)
