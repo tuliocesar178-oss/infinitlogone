@@ -42,6 +42,7 @@ import { Route as AuthenticatedDriverFretesRouteImport } from './routes/_authent
 import { Route as AuthenticatedDriverOcorrenciasRouteImport } from './routes/_authenticated/driver.ocorrencias'
 import { Route as AuthenticatedDriverOfertasRouteImport } from './routes/_authenticated/driver.ofertas'
 import { Route as AuthenticatedDriverPerfilRouteImport } from './routes/_authenticated/driver.perfil'
+import { Route as AuthenticatedDriverReservasRouteImport } from './routes/_authenticated/driver.reservas'
 import { Route as AuthenticatedOpsIndexRouteImport } from './routes/_authenticated/ops.index'
 import { Route as AuthenticatedOpsCentralRouteImport } from './routes/_authenticated/ops.central'
 import { Route as AuthenticatedOpsChatRouteImport } from './routes/_authenticated/ops.chat'
@@ -248,6 +249,12 @@ const AuthenticatedDriverPerfilRoute =
     path: '/perfil',
     getParentRoute: () => AuthenticatedDriverRoute,
   } as any)
+const AuthenticatedDriverReservasRoute =
+  AuthenticatedDriverReservasRouteImport.update({
+    id: '/reservas',
+    path: '/reservas',
+    getParentRoute: () => AuthenticatedDriverRoute,
+  } as any)
 const AuthenticatedOpsIndexRoute = AuthenticatedOpsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -437,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/driver/ocorrencias': typeof AuthenticatedDriverOcorrenciasRoute
   '/driver/ofertas': typeof AuthenticatedDriverOfertasRouteWithChildren
   '/driver/perfil': typeof AuthenticatedDriverPerfilRoute
+  '/driver/reservas': typeof AuthenticatedDriverReservasRoute
   '/ops/central': typeof AuthenticatedOpsCentralRoute
   '/ops/chat': typeof AuthenticatedOpsChatRoute
   '/ops/clientes': typeof AuthenticatedOpsClientesRoute
@@ -495,6 +503,7 @@ export interface FileRoutesByTo {
   '/driver/ocorrencias': typeof AuthenticatedDriverOcorrenciasRoute
   '/driver/ofertas': typeof AuthenticatedDriverOfertasRouteWithChildren
   '/driver/perfil': typeof AuthenticatedDriverPerfilRoute
+  '/driver/reservas': typeof AuthenticatedDriverReservasRoute
   '/ops/central': typeof AuthenticatedOpsCentralRoute
   '/ops/chat': typeof AuthenticatedOpsChatRoute
   '/ops/clientes': typeof AuthenticatedOpsClientesRoute
@@ -558,6 +567,7 @@ export interface FileRoutesById {
   '/_authenticated/driver/ocorrencias': typeof AuthenticatedDriverOcorrenciasRoute
   '/_authenticated/driver/ofertas': typeof AuthenticatedDriverOfertasRouteWithChildren
   '/_authenticated/driver/perfil': typeof AuthenticatedDriverPerfilRoute
+  '/_authenticated/driver/reservas': typeof AuthenticatedDriverReservasRoute
   '/_authenticated/ops/central': typeof AuthenticatedOpsCentralRoute
   '/_authenticated/ops/chat': typeof AuthenticatedOpsChatRoute
   '/_authenticated/ops/clientes': typeof AuthenticatedOpsClientesRoute
@@ -621,6 +631,7 @@ export interface FileRouteTypes {
     | '/driver/ocorrencias'
     | '/driver/ofertas'
     | '/driver/perfil'
+    | '/driver/reservas'
     | '/ops/central'
     | '/ops/chat'
     | '/ops/clientes'
@@ -679,6 +690,7 @@ export interface FileRouteTypes {
     | '/driver/ocorrencias'
     | '/driver/ofertas'
     | '/driver/perfil'
+    | '/driver/reservas'
     | '/ops/central'
     | '/ops/chat'
     | '/ops/clientes'
@@ -741,6 +753,7 @@ export interface FileRouteTypes {
     | '/_authenticated/driver/ocorrencias'
     | '/_authenticated/driver/ofertas'
     | '/_authenticated/driver/perfil'
+    | '/_authenticated/driver/reservas'
     | '/_authenticated/ops/central'
     | '/_authenticated/ops/chat'
     | '/_authenticated/ops/clientes'
@@ -1019,6 +1032,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDriverPerfilRouteImport
       parentRoute: typeof AuthenticatedDriverRoute
     }
+    '/_authenticated/driver/reservas': {
+      id: '/_authenticated/driver/reservas'
+      path: '/reservas'
+      fullPath: '/driver/reservas'
+      preLoaderRoute: typeof AuthenticatedDriverReservasRouteImport
+      parentRoute: typeof AuthenticatedDriverRoute
+    }
     '/_authenticated/ops/': {
       id: '/_authenticated/ops/'
       path: '/'
@@ -1262,6 +1282,7 @@ interface AuthenticatedDriverRouteChildren {
   AuthenticatedDriverOcorrenciasRoute: typeof AuthenticatedDriverOcorrenciasRoute
   AuthenticatedDriverOfertasRoute: typeof AuthenticatedDriverOfertasRouteWithChildren
   AuthenticatedDriverPerfilRoute: typeof AuthenticatedDriverPerfilRoute
+  AuthenticatedDriverReservasRoute: typeof AuthenticatedDriverReservasRoute
   AuthenticatedDriverIndexRoute: typeof AuthenticatedDriverIndexRoute
   AuthenticatedDriverNavegacaoIdRoute: typeof AuthenticatedDriverNavegacaoIdRoute
 }
@@ -1273,6 +1294,7 @@ const AuthenticatedDriverRouteChildren: AuthenticatedDriverRouteChildren = {
   AuthenticatedDriverOcorrenciasRoute: AuthenticatedDriverOcorrenciasRoute,
   AuthenticatedDriverOfertasRoute: AuthenticatedDriverOfertasRouteWithChildren,
   AuthenticatedDriverPerfilRoute: AuthenticatedDriverPerfilRoute,
+  AuthenticatedDriverReservasRoute: AuthenticatedDriverReservasRoute,
   AuthenticatedDriverIndexRoute: AuthenticatedDriverIndexRoute,
   AuthenticatedDriverNavegacaoIdRoute: AuthenticatedDriverNavegacaoIdRoute,
 }

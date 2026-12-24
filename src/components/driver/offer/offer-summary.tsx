@@ -1,4 +1,5 @@
 import { ArrowDown, CalendarClock } from 'lucide-react';
+import { brasiliaDateTime, isReservation } from '@/lib/reservations';
 import { brl } from '@/lib/pf';
 import { formatMinutes, pricePerKm, type DriverOffer } from '@/lib/driver-offer';
 
@@ -14,6 +15,7 @@ function place(city: string | null, state: string | null): string {
 export function OfferSummary({ data }: { data: DriverOffer }) {
   const { offer, order } = data;
   const price = Number(offer.offered_price ?? 0);
+  const reservation = isReservation(order);
   const perKm = pricePerKm(price, order.distance_km);
   const trip = [
     order.distance_km ? `${Number(order.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} km` : null,
@@ -33,6 +35,13 @@ export function OfferSummary({ data }: { data: DriverOffer }) {
           Recebida em<br /><span className="font-semibold text-foreground">{dateTime(offer.created_at)}</span>
         </p>
       </div>
+
+      {reservation && (
+        <p role="note" className="mt-4 rounded-lg border border-brand/40 bg-brand/10 p-3 text-sm font-semibold">
+          Reserva: frete agendado para {brasiliaDateTime(order.pickup_window_start)} (horário de Brasília). Ao aceitar, a reserva fica
+          confirmada em Minhas Reservas e o início só é liberado na data programada.
+        </p>
+      )}
 
       <div className="mt-4 rounded-lg bg-brand/10 p-4">
         <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Valor do frete para o motorista</p>

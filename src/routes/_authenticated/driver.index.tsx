@@ -7,6 +7,8 @@ import { ActiveOrderPanel, OfferCard, type Order } from "@/components/driver/pan
 import { Truck, ChevronRight, Package, CircleDollarSign } from "lucide-react";
 import { brl } from "@/lib/pf";
 import { useDriverTracking } from '@/components/driver/tracking-context';
+import { reservationNotStarted } from '@/lib/reservations';
+import { NextReservationLink } from '@/components/driver/reservations/reservation-gate';
 import { OnlineControl } from '@/components/driver/online-control';
 
 export const Route = createFileRoute("/_authenticated/driver/")({
@@ -45,6 +47,7 @@ function DriverHome() {
         .from("orders")
         .select(`
           ${DRIVER_ORDER_COLUMNS},
+          schedule_mode,
           vehicle:vehicles(
             id,
             plate,
@@ -60,9 +63,10 @@ function DriverHome() {
         .eq("driver_id", userId)
         .not("status", "in", "(delivered,finalized,cancelled)")
         .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      return (data ?? null) as Order | null;
+        .limit(20);
+      // An accepted reservation is not a freight in progress until the driver starts it.
+      const rows = (data ?? []) as unknown as (Order & { schedule_mode?: string | null })[];
+      return rows.find((row) => !reservationNotStarted(row)) ?? null;
     },
     refetchInterval: 5000,
   });
@@ -156,6 +160,7 @@ function DriverHome() {
       </div>
 
       <OnlineControl userId={userId} />
+      {userId && <NextReservationLink userId={userId} />}
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Ganhos no mês" value={brl(statsQ.data?.totalMonth ?? 0)} icon={<CircleDollarSign className="h-4 w-4" />} />
         <StatCard label="Fretes no mês" value={String(statsQ.data?.countMonth ?? 0)} icon={<Truck className="h-4 w-4" />} />

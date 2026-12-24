@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { acceptFailureMessage, acceptState, defaultVehicleId, parseDriverOffer } from '@/lib/driver-offer';
+import { isReservation } from '@/lib/reservations';
 import { OfferSummary } from '@/components/driver/offer/offer-summary';
 import { OfferVehicleRequirements } from '@/components/driver/offer/offer-vehicle';
 import { OfferRoute } from '@/components/driver/offer/offer-route';
@@ -94,6 +95,7 @@ function DriverOfferPage() {
       queryClient.invalidateQueries({ queryKey: ['driver-offers'] }),
       queryClient.invalidateQueries({ queryKey: ['driver-active'] }),
       queryClient.invalidateQueries({ queryKey: ['driver-freights'] }),
+      queryClient.invalidateQueries({ queryKey: ['driver-reservations'] }),
     ]);
   }
 
@@ -114,9 +116,10 @@ function DriverOfferPage() {
         await query.refetch();
         return;
       }
-      toast.success('Frete aceito! Veja os detalhes do frete.');
+      const reservation = isReservation(data?.order ?? {});
+      toast.success(reservation ? 'Reserva confirmada! Ela está em Minhas Reservas.' : 'Frete aceito! Veja os detalhes do frete.');
       await refreshLists();
-      void navigate({ to: '/driver' });
+      void navigate({ to: reservation ? '/driver/reservas' : '/driver' });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Não foi possível confirmar o aceite.');
     } finally {

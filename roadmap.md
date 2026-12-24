@@ -7,11 +7,12 @@
 
 ## Reservas de frete com início na data agendada (24/12)
 - [x] Regras no banco: frete imediato ou agendado, bloqueio de início e de rastreamento antes da data, reagendamento auditado, liberação antecipada e reatribuição com justificativa, lembretes sem duplicar, alerta de atraso; teste no banco sem gravar passou
-- [ ] Aplicativo do motorista (não iniciado): Minhas Reservas (disponíveis e aceitas), botão INICIAR FRETE bloqueado até a data, reserva fora dos fretes em execução e do rastreamento, selo de reserva nas ofertas
+- [x] Aplicativo do motorista: aba Minhas Reservas (aceitas e disponíveis), INICIAR FRETE bloqueado até a liberação com a mensagem exigida, reserva fora de frete em andamento, Rotas, navegação e rastreamento, selo de reserva nas ofertas; 7 testes; conferido em 360 px com motorista de teste (bloqueio, liberação, início), dados de teste removidos
+- [ ] Não conferidos na tela: aceite de uma reserva pela oferta (conferido só no banco), reagendamento e liberação antecipada aparecendo ao vivo, lembretes no celular
 - [x] Regras das telas prontas e testadas (src/lib/reservations.ts, 11 testes): estados, bloqueio, mensagem exigida, horário de Brasília, indicadores, validação do cadastro
 - [ ] Operação (não iniciado): escolha Imediato/Agendado no cadastro do frete (sem isso nenhuma reserva é criada), indicadores de reservas no Painel Operacional, reagendar, liberar início antecipado e reatribuir no detalhe do frete, regras ajustáveis na Administração, texto das notificações de reserva no celular, ocultar alerta de GPS para reserva não iniciada
-- [ ] Verificação automática dos lembretes: liga sozinha na primeira reserva aceita; o acionamento real ainda não foi conferido
-- [ ] Momento da liberação no dia da coleta: em uso desde a 0h — aguarda resposta do usuário
+- [ ] Verificação automática dos lembretes: ligou sozinha ao existir reserva confirmada (conferido); envio real de um lembrete ainda não conferido
+- [x] Momento da liberação: algumas horas antes (resposta do usuário); em uso 2 horas antes da coleta — aguarda confirmação do número de horas
 
 ## Fluxo financeiro e pagamento de fretes (17/12)
 - [x] Regras no banco: conferência operacional, aprovação com documentos obrigatórios, registro de pagamento com comprovante, bloqueio de duplicidade, estorno e reabertura como eventos separados, histórico que as telas não editam

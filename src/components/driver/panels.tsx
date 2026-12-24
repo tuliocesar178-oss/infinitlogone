@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { isReservationLockError } from "@/lib/reservations";
 import { useMemo, useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -257,7 +258,7 @@ export function ActiveOrderPanel({
 
       if (updateError) {
         console.error("Update error details:", updateError);
-        throw new Error(`Erro ao atualizar pedido: ${updateError.message}`);
+        throw new Error(isReservationLockError(updateError.message) ? updateError.message : `Erro ao atualizar pedido: ${updateError.message}`);
       }
 
       let lat: number | null = driverPos?.[1] ?? null;

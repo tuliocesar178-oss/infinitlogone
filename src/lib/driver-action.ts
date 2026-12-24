@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { ACTION_TRANSITIONS, type DriverAction } from '@/lib/order-flow';
+import { isReservationLockError } from '@/lib/reservations';
 import type { Position } from '@/lib/navigation/model';
 
 /** Default approach radius (meters). Only shows hints; never confirms arrival by itself. */
@@ -29,7 +30,8 @@ export async function performDriverAction(order: { id: string; status: string },
   const patch: { status: never; updated_at: string; started_trip_at?: string } = { status: allowed.to as never, updated_at: now };
   if (action === 'start_pickup' || action === 'start_delivery') patch.started_trip_at = now;
   const { error } = await supabase.from('orders').update(patch).eq('id', order.id);
-  if (error) throw new Error(`Erro ao atualizar o frete: ${error.message}`);
+  // The reservation rule in the database already answers with the sentence the driver must read.
+  if (error) throw new Error(isReservationLockError(error.message) ? error.message : `Erro ao atualizar o frete: ${error.message}`);
   const { error: eventError } = await supabase.from('order_events').insert({
     order_id: order.id, event_type: `driver_${action}`, from_status: order.status as never, to_status: allowed.to as never, actor_id: userId,
     payload: { lat: position?.[1] ?? null, lng: position?.[0] ?? null, source: 'navigation' },

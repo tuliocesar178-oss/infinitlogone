@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { reservationNotStarted } from '@/lib/reservations';
 import { navigationActive, type NavigationOrder } from '@/lib/navigation/model';
 import { useBackgroundTracking, type LiveTelemetry } from '@/hooks/use-background-tracking';
 import { useTrackingOutbox } from '@/hooks/use-tracking-outbox';
@@ -11,8 +12,9 @@ export function DriverTrackingProvider({ userId, children }: { userId: string; c
   const [live, setLive] = useState<Record<string, LiveTelemetry | null>>({});
   const metrics = useRef<Record<string, { etaMinutes: number | null; distanceKm: number | null }>>({});
   const query = useQuery({ queryKey: ['driver-tracked-orders', userId], queryFn: async () => {
-    const r = await supabase.from('orders').select('id,status,driver_id,origin_lat,origin_lng,origin_address,destination_lat,destination_lng,destination_address').eq('driver_id', userId).is('deleted_at', null).not('status', 'in', '(delivered,finalized,cancelled)');
-    if (r.error) throw r.error; return r.data.filter(order => navigationActive(order.status));
+    const r = await supabase.from('orders').select('id,status,driver_id,schedule_mode,origin_lat,origin_lng,origin_address,destination_lat,destination_lng,destination_address').eq('driver_id', userId).is('deleted_at', null).not('status', 'in', '(delivered,finalized,cancelled)');
+    if (r.error) throw r.error; // A reservation the driver has not started is never tracked.
+    return r.data.filter(order => navigationActive(order.status) && !reservationNotStarted(order));
   }, refetchInterval: 60000, staleTime: 10000 });
   useEffect(() => {
     const channel = supabase.channel(`driver-tracked-trips-${crypto.randomUUID()}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `driver_id=eq.${userId}` }, payload => {

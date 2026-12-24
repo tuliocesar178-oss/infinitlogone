@@ -30,6 +30,8 @@ export interface OfferVehicle {
 
 export interface DriverOfferOrder {
   id: string; code: string; client_name: string | null; priority: string | null;
+  /** 'scheduled' marks a reservation: accepted now, started only on the scheduled date. */
+  schedule_mode?: string | null;
   origin_address: string | null; origin_number: string | null; origin_neighborhood: string | null;
   origin_city: string | null; origin_state: string | null; origin_zip: string | null;
   origin_lat: number | null; origin_lng: number | null;

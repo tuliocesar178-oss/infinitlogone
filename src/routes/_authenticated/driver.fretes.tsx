@@ -11,6 +11,7 @@ import { NavLauncherModal } from "@/components/driver/nav-launcher-modal";
 import { DriverQuickChat } from "@/components/driver/quick-chat";
 import type { NavTarget } from "@/lib/nav-launcher";
 import { navigationTarget, navigationActive } from "@/lib/navigation/model";
+import { brasiliaDateTime, reservationNotStarted } from "@/lib/reservations";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/driver/fretes")({
@@ -45,7 +46,7 @@ function DriverFreights() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id, code, tracking_code, status, origin_address, origin_city, destination_address, destination_city, origin_lat, origin_lng, destination_lat, destination_lng, current_lat, current_lng, driver_amount, distance_km, cargo_description, updated_at")
+        .select("id, code, tracking_code, status, origin_address, origin_city, destination_address, destination_city, origin_lat, origin_lng, destination_lat, destination_lng, current_lat, current_lng, driver_amount, distance_km, cargo_description, updated_at, schedule_mode, pickup_window_start, start_release_at")
         .eq("driver_id", userId)
         .order("updated_at", { ascending: false })
         .limit(100);
@@ -56,7 +57,7 @@ function DriverFreights() {
 
   const items = useMemo(() => {
     const all = q.data ?? [];
-    if (filter === "active") return all.filter((o) => navigationActive(o.status));
+    if (filter === "active") return all.filter((o) => navigationActive(o.status) && !reservationNotStarted(o));
     if (filter === "done") return all.filter((o) => ["delivered","finalized"].includes(o.status));
     return all;
   }, [q.data, filter]);
@@ -90,7 +91,9 @@ function DriverFreights() {
       ) : (
         <ul className="space-y-4">
           {items.map((o) => {
-            const isActive = navigationActive(o.status);
+            // A reservation waits in Minhas Reservas until the driver starts it.
+            const reserved = reservationNotStarted(o);
+            const isActive = navigationActive(o.status) && !reserved;
             const destination = navigationTarget({ ...o, driver_id: userId });
             const goingToPickup = destination.kind === "Coleta";
             const target: NavTarget = { lat: destination.position?.[1] ?? null, lng: destination.position?.[0] ?? null, label: destination.address, orderId: o.id };
@@ -111,9 +114,13 @@ function DriverFreights() {
                         <span className="truncate">{o.origin_city ?? "—"} → {o.destination_city ?? "—"}</span>
                       </div>
                     </div>
-                    <span className={STATUS_BADGE_CLASS[o.status] ?? "inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-xs"}>
-                      {STATUS_LABEL[o.status] ?? o.status}
-                    </span>
+                    {reserved ? (
+                      <span className="inline-flex rounded-full bg-brand/15 px-2.5 py-1 text-xs font-semibold text-brand">Reserva confirmada</span>
+                    ) : (
+                      <span className={STATUS_BADGE_CLASS[o.status] ?? "inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-xs"}>
+                        {STATUS_LABEL[o.status] ?? o.status}
+                      </span>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 text-xs">
@@ -156,10 +163,10 @@ function DriverFreights() {
                       </button>
                     ) : null}
                     <Link
-                      to="/driver"
+                      to={reserved ? "/driver/reservas" : "/driver"}
                       className="flex items-center justify-center gap-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold transition hover:bg-surface-2"
                     >
-                      Detalhes
+                      {reserved ? `Coleta em ${brasiliaDateTime(o.pickup_window_start)}` : "Detalhes"}
                       <ChevronRight className="h-4 w-4" />
                     </Link>
                   </div>

@@ -88,7 +88,7 @@ function DriverOffers() {
 
       const ids = offers.map((o) => o.order_id);
       const [{ data: orders }, { data: programs }] = await Promise.all([
-        supabase.from("orders").select(DRIVER_ORDER_COLUMNS).in("id", ids),
+        supabase.from("orders").select(`${DRIVER_ORDER_COLUMNS},schedule_mode`).in("id", ids),
         supabase.from("freight_programs").select("*").in("order_id", ids),
       ]);
 

@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { brl } from "@/lib/pf";
 import { haversineKm } from "@/lib/geo";
 import { RouteMiniMap, ExpandableRouteMap } from "@/components/driver/route-mini-map";
+import { brasiliaDateTime } from "@/lib/reservations";
 import {
+  CalendarClock,
   Check,
   ChevronRight,
   Fuel,
@@ -52,6 +54,7 @@ type Order = {
   distance_km: number | null;
   estimated_minutes: number | null;
   pickup_window_start: string | null;
+  schedule_mode?: string | null;
   delivery_window_end: string | null;
   priority: string | null;
   invoice_value: number | null;
@@ -172,6 +175,11 @@ export function OfferRichCard({
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          {order.schedule_mode === "scheduled" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-brand">
+              <CalendarClock className="h-3 w-3" /> Reserva · coleta {brasiliaDateTime(order.pickup_window_start)}
+            </span>
+          )}
           {prio && (
             <span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${prio.cls}`}>
               {prio.label}

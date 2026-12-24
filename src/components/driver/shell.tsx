@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { clearUserDrafts } from '@/lib/incidents/drafts';
 import {
   Bell,
+  CalendarClock,
   CircleDollarSign,
   Home,
   LogOut,
@@ -22,6 +23,7 @@ type Tab = { to: string; label: string; icon: React.ComponentType<{ className?: 
 const TABS: Tab[] = [
   { to: "/driver", label: "Início", icon: Home, exact: true },
   { to: "/driver/ofertas", label: "Ofertas", icon: Package },
+  { to: "/driver/reservas", label: "Reservas", icon: CalendarClock },
   { to: "/driver/fretes", label: "Rotas", icon: Wallet },
   { to: "/driver/faturamento", label: "Ganhos", icon: CircleDollarSign },
   { to: "/driver/chat" as any, label: "Chat", icon: MessageSquare },
@@ -212,7 +214,7 @@ export function DriverShell({
               <Link
                 key={t.to}
                 to={t.to}
-                className={`relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition ${
+                className={`relative flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition min-[400px]:text-[11px] ${
                   active ? "text-brand" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
