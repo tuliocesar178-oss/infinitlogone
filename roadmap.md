@@ -11,7 +11,7 @@
 - [ ] Não conferidos na tela: aceite de uma reserva pela oferta (conferido só no banco), reagendamento e liberação antecipada aparecendo ao vivo, lembretes no celular
 - [x] Regras das telas prontas e testadas (src/lib/reservations.ts, 11 testes): estados, bloqueio, mensagem exigida, horário de Brasília, indicadores, validação do cadastro
 - [ ] Operação (não iniciado): escolha Imediato/Agendado no cadastro do frete (sem isso nenhuma reserva é criada), indicadores de reservas no Painel Operacional, reagendar, liberar início antecipado e reatribuir no detalhe do frete, regras ajustáveis na Administração, texto das notificações de reserva no celular, ocultar alerta de GPS para reserva não iniciada
-- [ ] Verificação automática dos lembretes: ligou sozinha ao existir reserva confirmada (conferido); envio real de um lembrete ainda não conferido
+- [ ] Verificação automática dos lembretes: liga sozinha com reserva confirmada e desliga sem nenhuma (conferido); envio real de um lembrete ainda não conferido
 - [x] Momento da liberação: algumas horas antes (resposta do usuário); em uso 2 horas antes da coleta — aguarda confirmação do número de horas
 
 ## Fluxo financeiro e pagamento de fretes (17/12)
