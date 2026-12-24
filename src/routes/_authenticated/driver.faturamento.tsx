@@ -10,6 +10,7 @@ import { getDriverFinancials } from "@/lib/secure-driver-financials.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { driverPaymentLabel } from "@/lib/finance-flow";
 import type { DriverPaymentStatus } from "@/lib/finance";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/driver/faturamento")({
   head: () => ({ meta: [
@@ -177,11 +178,11 @@ function Metric({ label, value, icon, tone = "default" }: { label: string; value
   const map: Record<string, string> = {
     default: "border-border bg-surface",
     brand: "border-brand/40 bg-brand/5",
-    success: "border-emerald-200 bg-emerald-50",
-    amber: "border-amber-200 bg-amber-50",
+    success: "border-success/40 bg-success/10",
+    amber: "border-warning/40 bg-warning/10",
   };
   return (
-    <div className={`rounded-2xl border p-4 ${map[tone]}`}>
+    <div className={cn("rounded-2xl border p-4 text-foreground", map[tone])}>
       <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
         {icon} {label}
       </div>
