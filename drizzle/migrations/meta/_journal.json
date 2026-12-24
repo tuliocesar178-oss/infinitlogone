@@ -295,6 +295,13 @@
       "when": 1797513213258,
       "tag": "0041_finance_receipt_access",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798118353929,
+      "tag": "0042_freight_reservations",
+      "breakpoints": true
     }
   ]
 }

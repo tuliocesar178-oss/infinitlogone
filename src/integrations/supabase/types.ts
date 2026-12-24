@@ -2095,6 +2095,9 @@ export type Database = {
           distance_to_destination_km: number | null
           driver_amount: number | null
           driver_id: string | null
+          early_start_at: string | null
+          early_start_by: string | null
+          early_start_reason: string | null
           estimated_minutes: number | null
           estimated_tolls: number | null
           eta_minutes: number | null
@@ -2144,10 +2147,14 @@ export type Database = {
           required_body_type: string | null
           required_capacity_kg: number | null
           required_vehicle_type: string | null
+          reservation_reschedule_count: number
+          reservation_rescheduled_at: string | null
           route_geometry: string | null
           route_highways: string | null
+          schedule_mode: string
           scheduled_at: string | null
           special_requirements: string | null
+          start_release_at: string | null
           started_at: string | null
           started_trip_at: string | null
           status: Database["public"]["Enums"]["order_status"]
@@ -2229,6 +2236,9 @@ export type Database = {
           distance_to_destination_km?: number | null
           driver_amount?: number | null
           driver_id?: string | null
+          early_start_at?: string | null
+          early_start_by?: string | null
+          early_start_reason?: string | null
           estimated_minutes?: number | null
           estimated_tolls?: number | null
           eta_minutes?: number | null
@@ -2278,10 +2288,14 @@ export type Database = {
           required_body_type?: string | null
           required_capacity_kg?: number | null
           required_vehicle_type?: string | null
+          reservation_reschedule_count?: number
+          reservation_rescheduled_at?: string | null
           route_geometry?: string | null
           route_highways?: string | null
+          schedule_mode?: string
           scheduled_at?: string | null
           special_requirements?: string | null
+          start_release_at?: string | null
           started_at?: string | null
           started_trip_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -2362,6 +2376,9 @@ export type Database = {
           distance_to_destination_km?: number | null
           driver_amount?: number | null
           driver_id?: string | null
+          early_start_at?: string | null
+          early_start_by?: string | null
+          early_start_reason?: string | null
           estimated_minutes?: number | null
           estimated_tolls?: number | null
           eta_minutes?: number | null
@@ -2411,10 +2428,14 @@ export type Database = {
           required_body_type?: string | null
           required_capacity_kg?: number | null
           required_vehicle_type?: string | null
+          reservation_reschedule_count?: number
+          reservation_rescheduled_at?: string | null
           route_geometry?: string | null
           route_highways?: string | null
+          schedule_mode?: string
           scheduled_at?: string | null
           special_requirements?: string | null
+          start_release_at?: string | null
           started_at?: string | null
           started_trip_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -2637,6 +2658,49 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      reservation_notices: {
+        Row: {
+          created_at: string
+          driver_id: string | null
+          id: string
+          kind: string
+          order_id: string
+          pickup_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          driver_id?: string | null
+          id?: string
+          kind: string
+          order_id: string
+          pickup_at: string
+        }
+        Update: {
+          created_at?: string
+          driver_id?: string | null
+          id?: string
+          kind?: string
+          order_id?: string
+          pickup_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_notices_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservation_notices_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       route_summaries: {
         Row: {
@@ -3304,6 +3368,9 @@ export type Database = {
           distance_to_destination_km: number | null
           driver_amount: number | null
           driver_id: string | null
+          early_start_at: string | null
+          early_start_by: string | null
+          early_start_reason: string | null
           estimated_minutes: number | null
           estimated_tolls: number | null
           eta_minutes: number | null
@@ -3353,10 +3420,14 @@ export type Database = {
           required_body_type: string | null
           required_capacity_kg: number | null
           required_vehicle_type: string | null
+          reservation_reschedule_count: number | null
+          reservation_rescheduled_at: string | null
           route_geometry: string | null
           route_highways: string | null
+          schedule_mode: string | null
           scheduled_at: string | null
           special_requirements: string | null
+          start_release_at: string | null
           started_at: string | null
           started_trip_at: string | null
           status: Database["public"]["Enums"]["order_status"] | null
@@ -3438,6 +3509,9 @@ export type Database = {
           distance_to_destination_km?: number | null
           driver_amount?: number | null
           driver_id?: string | null
+          early_start_at?: string | null
+          early_start_by?: string | null
+          early_start_reason?: string | null
           estimated_minutes?: number | null
           estimated_tolls?: number | null
           eta_minutes?: number | null
@@ -3487,10 +3561,14 @@ export type Database = {
           required_body_type?: string | null
           required_capacity_kg?: number | null
           required_vehicle_type?: string | null
+          reservation_reschedule_count?: number | null
+          reservation_rescheduled_at?: string | null
           route_geometry?: string | null
           route_highways?: string | null
+          schedule_mode?: string | null
           scheduled_at?: string | null
           special_requirements?: string | null
+          start_release_at?: string | null
           started_at?: string | null
           started_trip_at?: string | null
           status?: Database["public"]["Enums"]["order_status"] | null
@@ -3571,6 +3649,9 @@ export type Database = {
           distance_to_destination_km?: number | null
           driver_amount?: number | null
           driver_id?: string | null
+          early_start_at?: string | null
+          early_start_by?: string | null
+          early_start_reason?: string | null
           estimated_minutes?: number | null
           estimated_tolls?: number | null
           eta_minutes?: number | null
@@ -3620,10 +3701,14 @@ export type Database = {
           required_body_type?: string | null
           required_capacity_kg?: number | null
           required_vehicle_type?: string | null
+          reservation_reschedule_count?: number | null
+          reservation_rescheduled_at?: string | null
           route_geometry?: string | null
           route_highways?: string | null
+          schedule_mode?: string | null
           scheduled_at?: string | null
           special_requirements?: string | null
+          start_release_at?: string | null
           started_at?: string | null
           started_trip_at?: string | null
           status?: Database["public"]["Enums"]["order_status"] | null
@@ -3741,6 +3826,10 @@ export type Database = {
         Args: { _offer_id: string; _reason: string }
         Returns: undefined
       }
+      allow_reservation_early_start: {
+        Args: { _order_id: string; _reason: string }
+        Returns: undefined
+      }
       assert_payment_receipt: {
         Args: { _mime: string; _path: string; _payment: string }
         Returns: undefined
@@ -3824,6 +3913,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_my_reservations: { Args: Record<PropertyKey, never>; Returns: Json }
       get_or_create_driver_room: {
         Args: { _driver_id: string }
         Returns: string
@@ -3924,6 +4014,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      process_reservation_schedule: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      reassign_reservation: {
+        Args: { _order_id: string; _reason: string }
+        Returns: undefined
+      }
       register_driver_payment: {
         Args: {
           _exception_reason?: string
@@ -3947,6 +4045,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      reservation_card: {
+        Args: {
+          _offer_id: string
+          _offer_status: string
+          _value: number
+          o: Omit<
+            Database["public"]["Tables"]["orders"]["Row"],
+            Database["public"]["Tables"]["orders"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      reservation_release_at: { Args: { _pickup: string }; Returns: string }
+      reservation_rules: { Args: Record<PropertyKey, never>; Returns: Json }
+      reservation_status_started: {
+        Args: { _status: string }
+        Returns: boolean
+      }
+      reservation_when: { Args: { _pickup: string }; Returns: string }
       respond_freight_counteroffer: {
         Args: { _decision: string; _negotiation_id: string }
         Returns: Json
@@ -3973,6 +4090,7 @@ export type Database = {
         Returns: undefined
       }
       save_public_home_design: { Args: { _design: string }; Returns: Json }
+      save_reservation_rules: { Args: { _rules: Json }; Returns: Json }
       search_unified_chat: { Args: { _term: string }; Returns: Json }
       send_program_to_driver: {
         Args: {
@@ -4003,6 +4121,7 @@ export type Database = {
         }
         Returns: string
       }
+      server_time: { Args: Record<PropertyKey, never>; Returns: string }
       set_test_mode: { Args: { _enabled: boolean }; Returns: Json }
       set_vehicle_photo: {
         Args: { _path: string; _vehicle: string }

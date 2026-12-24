@@ -1,5 +1,11 @@
 # Roadmap
 
+## Reservas de frete com início na data agendada (24/12)
+- [x] Regras no banco: frete imediato ou agendado, bloqueio de início e de rastreamento antes da data, reagendamento auditado, liberação antecipada e reatribuição com justificativa, lembretes sem duplicar, alerta de atraso; teste no banco sem gravar passou
+- [ ] Aplicativo do motorista: Minhas Reservas (disponíveis e aceitas), início bloqueado até a data, reserva fora dos fretes em execução
+- [ ] Operação: tipo do frete no cadastro, painel de reservas, reagendar, liberar início antecipado, reatribuir, regras ajustáveis
+- [ ] Momento da liberação no dia da coleta: em uso desde a 0h — aguarda resposta do usuário
+
 ## Fluxo financeiro e pagamento de fretes (17/12)
 - [x] Regras no banco: conferência operacional, aprovação com documentos obrigatórios, registro de pagamento com comprovante, bloqueio de duplicidade, estorno e reabertura como eventos separados, histórico que as telas não editam
 - [x] Comprovante: 7 dias na linha do tempo; depois, financeiro e administrador abrem pelo Histórico (resposta do usuário); nada é apagado
