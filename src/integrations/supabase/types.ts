@@ -1797,6 +1797,7 @@ export type Database = {
           mime_type: string | null
           order_id: string
           size_bytes: number | null
+          stop_id: string | null
           uploaded_by: string | null
         }
         ComputedFields: never
@@ -1814,6 +1815,7 @@ export type Database = {
           mime_type?: string | null
           order_id: string
           size_bytes?: number | null
+          stop_id?: string | null
           uploaded_by?: string | null
         }
         Update: {
@@ -1830,6 +1832,7 @@ export type Database = {
           mime_type?: string | null
           order_id?: string
           size_bytes?: number | null
+          stop_id?: string | null
           uploaded_by?: string | null
         }
         Relationships: [
@@ -1859,6 +1862,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_attachments_stop_id_fkey"
+            columns: ["stop_id"]
+            isOneToOne: false
+            referencedRelation: "order_stops"
             referencedColumns: ["id"]
           },
         ]
@@ -1954,6 +1964,221 @@ export type Database = {
           },
           {
             foreignKeyName: "order_field_changes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_stop_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          order_id: string
+          payload: NonNullable<Json>
+          stop_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          order_id: string
+          payload?: NonNullable<Json>
+          stop_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          order_id?: string
+          payload?: NonNullable<Json>
+          stop_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_stop_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_stop_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_stops: {
+        Row: {
+          actual_volumes: number | null
+          actual_weight_kg: number | null
+          added_during_trip: boolean
+          address: string | null
+          arrived_at: string | null
+          authorization_reason: string | null
+          authorized_at: string | null
+          authorized_by: string | null
+          city: string | null
+          client_id: string | null
+          company_name: string | null
+          complement: string | null
+          completed_at: string | null
+          confirmed_at: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          created_by: string | null
+          divergence_note: string | null
+          id: string
+          kind: string
+          lat: number | null
+          lng: number | null
+          location_details: Json | null
+          materials: string | null
+          neighborhood: string | null
+          notes: string | null
+          number: string | null
+          order_id: string
+          place_name: string | null
+          planned_at: string | null
+          planned_volumes: number | null
+          planned_weight_kg: number | null
+          receiver_document: string | null
+          receiver_name: string | null
+          reference: string | null
+          required: boolean
+          sequence: number
+          skip_reason: string | null
+          skipped_by: string | null
+          started_at: string | null
+          state: string | null
+          status: string
+          street: string | null
+          updated_at: string
+          updated_by: string | null
+          work_started_at: string | null
+          zip: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actual_volumes?: number | null
+          actual_weight_kg?: number | null
+          added_during_trip?: boolean
+          address?: string | null
+          arrived_at?: string | null
+          authorization_reason?: string | null
+          authorized_at?: string | null
+          authorized_by?: string | null
+          city?: string | null
+          client_id?: string | null
+          company_name?: string | null
+          complement?: string | null
+          completed_at?: string | null
+          confirmed_at?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          divergence_note?: string | null
+          id?: string
+          kind: string
+          lat?: number | null
+          lng?: number | null
+          location_details?: Json | null
+          materials?: string | null
+          neighborhood?: string | null
+          notes?: string | null
+          number?: string | null
+          order_id: string
+          place_name?: string | null
+          planned_at?: string | null
+          planned_volumes?: number | null
+          planned_weight_kg?: number | null
+          receiver_document?: string | null
+          receiver_name?: string | null
+          reference?: string | null
+          required?: boolean
+          sequence: number
+          skip_reason?: string | null
+          skipped_by?: string | null
+          started_at?: string | null
+          state?: string | null
+          status?: string
+          street?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          work_started_at?: string | null
+          zip?: string | null
+        }
+        Update: {
+          actual_volumes?: number | null
+          actual_weight_kg?: number | null
+          added_during_trip?: boolean
+          address?: string | null
+          arrived_at?: string | null
+          authorization_reason?: string | null
+          authorized_at?: string | null
+          authorized_by?: string | null
+          city?: string | null
+          client_id?: string | null
+          company_name?: string | null
+          complement?: string | null
+          completed_at?: string | null
+          confirmed_at?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          divergence_note?: string | null
+          id?: string
+          kind?: string
+          lat?: number | null
+          lng?: number | null
+          location_details?: Json | null
+          materials?: string | null
+          neighborhood?: string | null
+          notes?: string | null
+          number?: string | null
+          order_id?: string
+          place_name?: string | null
+          planned_at?: string | null
+          planned_volumes?: number | null
+          planned_weight_kg?: number | null
+          receiver_document?: string | null
+          receiver_name?: string | null
+          reference?: string | null
+          required?: boolean
+          sequence?: number
+          skip_reason?: string | null
+          skipped_by?: string | null
+          started_at?: string | null
+          state?: string | null
+          status?: string
+          street?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          work_started_at?: string | null
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_stops_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_stops_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
@@ -3834,6 +4059,10 @@ export type Database = {
         Args: { _mime: string; _path: string; _payment: string }
         Returns: undefined
       }
+      authorize_stop_skip: {
+        Args: { _order: string; _reason: string; _stop: string }
+        Returns: number
+      }
       can_access_direct_room: {
         Args: { _room_id: string; _user: string }
         Returns: boolean
@@ -3855,6 +4084,12 @@ export type Database = {
         Returns: boolean
       }
       can_manage_operation_board: { Args: { _user: string }; Returns: boolean }
+      can_read_order_stop: {
+        Args: { _client: string; _order: string }
+        Returns: boolean
+      }
+      can_read_stop: { Args: { _stop: string }; Returns: boolean }
+      can_read_stop_file: { Args: { _name: string }; Returns: boolean }
       can_use_chat_audio: {
         Args: { _name: string; _write?: boolean }
         Returns: boolean
@@ -3883,6 +4118,10 @@ export type Database = {
       }
       delivery_evidence_status: { Args: { _order: string }; Returns: Json }
       driver_bank_snapshot: { Args: { _driver: string }; Returns: Json }
+      driver_stop_action: {
+        Args: { _action: string; _data?: Json; _stop: string }
+        Returns: Json
+      }
       driver_uses_vehicle: {
         Args: { _user: string; _vehicle: string }
         Returns: boolean
@@ -3914,6 +4153,10 @@ export type Database = {
         Returns: Json
       }
       get_my_reservations: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_stop_deliveries: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_or_create_driver_room: {
         Args: { _driver_id: string }
         Returns: string
@@ -4089,6 +4332,10 @@ export type Database = {
         Args: { _categories: Json }
         Returns: undefined
       }
+      save_order_stops: {
+        Args: { _order: string; _reason?: string; _stops: Json }
+        Returns: Json
+      }
       save_public_home_design: { Args: { _design: string }; Returns: Json }
       save_reservation_rules: { Args: { _rules: Json }; Returns: Json }
       search_unified_chat: { Args: { _term: string }; Returns: Json }
@@ -4126,6 +4373,10 @@ export type Database = {
       set_vehicle_photo: {
         Args: { _path: string; _vehicle: string }
         Returns: string
+      }
+      staff_adjust_stop: {
+        Args: { _data: Json; _reason: string; _stop: string }
+        Returns: undefined
       }
       staff_display_name: { Args: { _user: string }; Returns: string }
       submit_freight_counteroffer: {

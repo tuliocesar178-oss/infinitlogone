@@ -25,6 +25,9 @@ import { navTarget, distanceToTargetKm, isWithinActionRadius, fmtDistance } from
 import { EvidencePhotoPicker } from "@/components/driver/evidence-photo-picker";
 import type { DriverPhotoSelection } from "@/lib/driver-photo-categories";
 import { uploadDriverPhotos } from "@/lib/driver-photo-upload";
+import { MyRoute } from "@/components/driver/route/my-route";
+import { useOrderStops } from "@/hooks/use-order-stops";
+import { isStopsLockError, stopsBlockFinal } from "@/lib/freight-stops";
 
 
 export type Order = {
@@ -230,6 +233,8 @@ export function ActiveOrderPanel({
     (driverPos ? distanceToTargetKm({ lat: driverPos[1], lng: driverPos[0] }, target) : null);
   const mode = useTestMode();
   const unlocked = mode.enabled || isWithinActionRadius(order.status, distKm);
+  // Multi-stop freight: the final unloading waits for the required stops (also enforced by the database).
+  const stopsPending = stopsBlockFinal(useOrderStops(order.id).data ?? []);
 
   useEffect(() => {
     if (live) return;
@@ -258,7 +263,7 @@ export function ActiveOrderPanel({
 
       if (updateError) {
         console.error("Update error details:", updateError);
-        throw new Error(isReservationLockError(updateError.message) ? updateError.message : `Erro ao atualizar pedido: ${updateError.message}`);
+        throw new Error(isReservationLockError(updateError.message) || isStopsLockError(updateError.message) ? updateError.message : `Erro ao atualizar pedido: ${updateError.message}`);
       }
 
       let lat: number | null = driverPos?.[1] ?? null;
@@ -369,6 +374,8 @@ export function ActiveOrderPanel({
         <I k="ETA" v={order.eta_minutes ? `${order.eta_minutes} min` : null} />
       </div>
 
+      <MyRoute order={order} userId={userId} position={driverPos} className="border-t border-border p-6" />
+
       {step === "pickup" && (
         <PickupEvidenceForm orderId={order.id} userId={userId} position={driverPos} onDone={() => { setStep("idle"); runAction("loaded"); }} onCancel={() => setStep("idle")} />
       )}
@@ -403,7 +410,10 @@ export function ActiveOrderPanel({
           {nextAction === "start_delivery" && (
             <ActionBtn onClick={() => runAction("start_delivery")} icon={<Truck className="h-5 w-5" />} label="SEGUIR PARA ENTREGA" className="py-6 text-lg" />
           )}
-          {nextAction === "start_unloading" && (
+          {nextAction === "start_unloading" && stopsPending && (
+            <p role="status" className="rounded-2xl border border-border bg-surface-2 p-4 text-center text-sm font-medium">Conclua as paradas em Minha Rota para liberar a entrega final.</p>
+          )}
+          {nextAction === "start_unloading" && !stopsPending && (
             <ActionBtn
               onClick={() => unlocked ? runAction("start_unloading") : toast.error("Aproxime-se do local de entrega (100 m) para liberar.")}
               icon={<Package className="h-5 w-5" />}
@@ -415,7 +425,7 @@ export function ActiveOrderPanel({
             <ActionBtn onClick={() => setStep("delivery")} icon={<PenLine className="h-5 w-5" />} label="ENVIAR COMPROVANTES" />
           )}
 
-          {(nextAction === "start_loading" || nextAction === "start_unloading") && !unlocked && (
+          {(nextAction === "start_loading" || (nextAction === "start_unloading" && !stopsPending)) && !unlocked && (
             <p className="text-center text-xs text-muted-foreground">
               Botão liberado automaticamente a 100 m do local ({fmtDistance(distKm)} restantes).
             </p>

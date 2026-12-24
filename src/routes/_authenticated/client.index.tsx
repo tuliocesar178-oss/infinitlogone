@@ -1,3 +1,4 @@
+import { ClientStops, SharedStopDeliveries, useSharedStops } from '@/components/client/client-stops';
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -96,12 +97,14 @@ function ClientTrackingHome() {
     [activeOrders, selectedOrderId],
   );
 
+  const shared = useSharedStops().data ?? [];
   if (isLoading) return <TrackingLoading />;
   if (isError) return <TrackingError />;
-  if (orders.length === 0) return <TrackingEmpty />;
+  if (orders.length === 0) return shared.length ? <AppShell title="Rastreamento" subtitle="Suas entregas"><SharedStopDeliveries stops={shared} /></AppShell> : <TrackingEmpty />;
 
   return (
     <AppShell title="Rastreamento" subtitle={selectedOrder ? `Acompanhando ${selectedOrder.code}` : "Selecione uma entrega"}>
+      {shared.length > 0 && <div className="mb-6"><SharedStopDeliveries stops={shared} /></div>}
       <div className="grid min-w-0 gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="min-w-0 space-y-7">
           <div className="rounded-lg bg-primary p-5 text-primary-foreground">
@@ -234,6 +237,8 @@ function SelectedTracking({
       </section>
 
       <DriverVehicleSection driver={order.driver} vehicle={order.vehicle} />
+
+      <ClientStops orderId={order.id} />
 
       <TrackingEvidence orderId={order.id} currentStatus={order.status} />
 

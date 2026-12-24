@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { FreightCreationContext, useFreightCreation } from '@/components/freight/creation/use-freight-creation';
 import { ClientSections } from '@/components/freight/creation/client-sections';
 import { RouteSections } from '@/components/freight/creation/route-sections';
+import { StopsSection } from '@/components/freight/creation/stops-section';
 import { CargoSection } from '@/components/freight/creation/cargo-section';
 import { VehicleSections } from '@/components/freight/creation/vehicle-sections';
 import { FinancialSection } from '@/components/freight/creation/financial-section';
@@ -49,11 +50,12 @@ function NewFreightPage() {
         </header>
         <SourceBanner />
         <nav aria-label="Seções do cadastro" className="mb-5 flex flex-wrap gap-x-5 gap-y-3 border-b border-border pb-4 text-xs font-medium text-muted-foreground">
-          {[['cliente','Cliente'],['obra','Obra'],['rota','Rota'],['datas','Datas'],['carga','Carga'],['veiculo','Veículos'],['carroceria','Carrocerias'],['valores','Valores ANTT'],['documentos','Documentos'],['frete-fixo','Frete fixo'],['publicacao','Publicação']].map(([id,label]) => <a key={id} href={`#${id}`} className="hover:text-brand focus-visible:outline-ring">{label}</a>)}
+          {[['cliente','Cliente'],['obra','Obra'],['rota','Rota'],['paradas','Paradas'],['datas','Datas'],['carga','Carga'],['veiculo','Veículos'],['carroceria','Carrocerias'],['valores','Valores ANTT'],['documentos','Documentos'],['frete-fixo','Frete fixo'],['publicacao','Publicação']].map(([id,label]) => <a key={id} href={`#${id}`} className="hover:text-brand focus-visible:outline-ring">{label}</a>)}
         </nav>
         <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface">
           <ClientSections />
           <RouteSections />
+          <StopsSection />
           <CargoSection />
           <VehicleSections />
           <FinancialSection />

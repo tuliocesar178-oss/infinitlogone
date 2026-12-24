@@ -7,16 +7,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-export interface EvidencePhotoPickerProps { stage: "pickup" | "delivery"; orderId: string; items: DriverPhotoSelection[]; onChange: (items: DriverPhotoSelection[]) => void; disabled?: boolean; }
-export function EvidencePhotoPicker({ stage, orderId, items, onChange, disabled }: EvidencePhotoPickerProps) {
-  const categories = driverPhotoCategories(stage);
-  const [category, setCategory] = useState(categories[0].value);
+export interface EvidencePhotoPickerProps { stage: "pickup" | "delivery"; orderId: string; items: DriverPhotoSelection[]; onChange: (items: DriverPhotoSelection[]) => void; disabled?: boolean;
+  /** Proofs of one stop of a multi-stop freight: its own categories and only its own files. */
+  stop?: { id: string; categories: DriverPhotoCategory[] }; }
+export function EvidencePhotoPicker({ stage, orderId, items, onChange, disabled, stop }: EvidencePhotoPickerProps) {
+  const categories: DriverPhotoCategory[] = stop?.categories.length ? stop.categories : driverPhotoCategories(stage);
+  const first = categories[0] ?? { value: "foto", kind: "foto", label: "Foto" };
+  const [category, setCategory] = useState(first.value);
   // Capture the destination synchronously before opening the native picker.
-  const destination = useRef<{ category: DriverPhotoCategory; replace: string | null }>({ category: categories[0], replace: null });
+  const destination = useRef<{ category: DriverPhotoCategory; replace: string | null }>({ category: first, replace: null });
   const camera = useRef<HTMLInputElement>(null), gallery = useRef<HTMLInputElement>(null);
-  const selected = categories.find(c => c.value === category) ?? categories[0];
-  const history = useQuery({ queryKey: ["driver-evidence-history", orderId], queryFn: async () => {
-    const r = await supabase.from("order_attachments").select("id,kind,label,file_path,mime_type,metadata").eq("order_id", orderId).order("created_at", { ascending: false });
+  const selected = categories.find(c => c.value === category) ?? first;
+  const history = useQuery({ queryKey: ["driver-evidence-history", orderId, stop?.id ?? "frete"], queryFn: async () => {
+    const base = supabase.from("order_attachments").select("id,kind,label,file_path,mime_type,metadata").eq("order_id", orderId);
+    const r = await (stop ? base.eq("stop_id", stop.id) : base.is("stop_id", null)).order("created_at", { ascending: false });
     if (r.error) throw r.error;
     return Promise.all((r.data ?? []).map(async item => { const signed = await supabase.storage.from("order-files").createSignedUrl(item.file_path, 300); return { ...item, url: signed.data?.signedUrl }; }));
   } });

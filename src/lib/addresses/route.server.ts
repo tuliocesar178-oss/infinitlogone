@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const routePointsSchema = z.object({
   fromLat: z.number().min(-90).max(90), fromLng: z.number().min(-180).max(180),
   toLat: z.number().min(-90).max(90), toLng: z.number().min(-180).max(180),
+  /** Intermediate stops, in the sequence defined by the team. */
+  via: z.array(z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })).max(20).optional(),
 });
 const responseSchema = z.object({ routes: z.array(z.object({
   distance: z.number().nonnegative(), duration: z.number().nonnegative(),
@@ -13,8 +15,11 @@ const responseSchema = z.object({ routes: z.array(z.object({
 export async function calculateConfirmedRoute(points: z.infer<typeof routePointsSchema>, key: string | undefined, lovable: string | undefined) {
   const p = routePointsSchema.parse(points);
   if (!key || !lovable) throw new Error('Conexão Mapbox indisponível.');
-  const coords = `${p.fromLng},${p.fromLat};${p.toLng},${p.toLat}`;
-  const response = await fetch(`https://connector-gateway.lovable.dev/mapbox/directions/v5/mapbox/driving-traffic/${coords}?overview=full&geometries=geojson`, {
+  const via = p.via ?? [];
+  const coords = [`${p.fromLng},${p.fromLat}`, ...via.map(point => `${point.lng},${point.lat}`), `${p.toLng},${p.toLat}`].join(';');
+  // The traffic profile accepts at most three points; routes with more stops use the standard driving profile.
+  const profile = via.length > 1 ? 'driving' : 'driving-traffic';
+  const response = await fetch(`https://connector-gateway.lovable.dev/mapbox/directions/v5/mapbox/${profile}/${coords}?overview=full&geometries=geojson`, {
     headers: { Authorization: `Bearer ${lovable}`, 'X-Connection-Api-Key': key },
   });
   if (!response.ok) {

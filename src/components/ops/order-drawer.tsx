@@ -1,3 +1,4 @@
+import { StopsPanel } from '@/components/orders/stops/stops-panel';
 import { COMMERCIAL_ORDERS } from "@/lib/order-projections";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -131,6 +132,7 @@ export function OrderDrawer({ orderId, onClose }: { orderId: string | null; onCl
               <Stat icon={<Truck className="h-3.5 w-3.5" />} label="Motorista" value={q.data?.driver?.full_name ?? "—"} />
               <Stat icon={<Truck className="h-3.5 w-3.5" />} label="Veículo" value={q.data?.vehicle?.plate ?? "—"} />
             </section>
+            <StopsPanel order={{ id: orderId, status: o.status, cargo_weight_kg: o.cargo_weight_kg ?? null, origin_lat: null, origin_lng: null, destination_lat: null, destination_lng: null }} className="rounded-xl border border-border/60 p-3 shadow-none" />
             <IncidentWorkspace orderId={orderId} />
 
             <section className="rounded-xl border border-border/60 p-3">

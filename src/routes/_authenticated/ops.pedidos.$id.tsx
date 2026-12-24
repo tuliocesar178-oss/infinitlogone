@@ -1,3 +1,4 @@
+import { StopsPanel } from '@/components/orders/stops/stops-panel';
 import { COMMERCIAL_ORDERS, COMMERCIAL_ORDER_EVENTS } from "@/lib/order-projections";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -261,6 +262,7 @@ function OrderDetail() {
 
               <div className="space-y-6">
                 <ReservationPanel order={order} onChanged={() => { orderQ.refetch(); eventsQ.refetch(); }} />
+                <StopsPanel order={order} editable onChanged={() => { orderQ.refetch(); }} />
                 <section className="card-soft p-6">
                   <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                     Compartilhar rastreio

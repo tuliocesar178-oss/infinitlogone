@@ -19,12 +19,13 @@ import { loadFreightSource, saveFreightTemplate } from '@/lib/freight-templates'
 import { freightPublicationError, shouldResumeFreightReadOnly } from '@/lib/freight-form-rules';
 import { brasiliaInstant, reservationFormError } from '@/lib/reservations';
 import type { Work } from '@/lib/work';
+import { cargoPlan, parseAmount, stopDraftSchema, stopFilePath, stopPayload, stopsFormError, stopWaypoints, type StopDraft } from '@/lib/freight-stops';
 import QRCode from 'qrcode';
 import { toast } from 'sonner';
 
-export interface FreightFile { id: string; file: File; kind: string; }
+export interface FreightFile { id: string; file: File; kind: string; /** Stop the file belongs to, when it is not a document of the whole freight. */ stopId?: string; }
 const BODY_TYPES = ['Caçamba', 'Grade baixa', 'Graneleiro', 'Plataforma', 'Prancha', 'Baú', 'Baú frigorífico', 'Baú refrigerado', 'Sider', 'Aberta', 'Frigorífica', 'Tanque', 'Basculante', 'Outra'];
-const draftSchema = z.object({ form: z.record(z.string()), addresses: z.object({ origin: addressSchema, destination: addressSchema }), clientId: z.string(), workId: z.string(), vehicleKey: z.string().nullable(), orderId: z.string().uuid().nullable(), distribution: z.enum(['automatic','manual']), driverId: z.string(), source: freightSourceSchema.nullable().default(null) });
+const draftSchema = z.object({ form: z.record(z.string()), addresses: z.object({ origin: addressSchema, destination: addressSchema }), clientId: z.string(), workId: z.string(), vehicleKey: z.string().nullable(), orderId: z.string().uuid().nullable(), distribution: z.enum(['automatic','manual']), driverId: z.string(), source: freightSourceSchema.nullable().default(null), stops: z.array(stopDraftSchema).default([]), sequenceConfirmed: z.boolean().default(false) });
 export interface FreightCreationOptions { repeatOrderId?: string; templateId?: string }
 function num(value: string): number | null { if (!value.trim()) return null; const result = Number(value.replace(',', '.')); return Number.isFinite(result) ? result : null; }
 function combineDateTime(date: string, time: string): string | null { if (!date) return null; const result = new Date(`${date}T${time || '00:00'}:00`); return Number.isNaN(result.getTime()) ? null : result.toISOString(); }
@@ -46,6 +47,11 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
   const [saving, setSaving] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState("");
   const [selectedWorkId, setSelectedWorkId] = useState("");
+  // Intermediate stops between the initial pickup and the final destination; a simple freight has none.
+  const [stops, setStopList] = useState<StopDraft[]>([]);
+  const [sequenceConfirmed, setSequenceConfirmed] = useState(false);
+  /** Any change to the stops asks the team to confirm the sequence again. */
+  function setStops(next: StopDraft[]) { setStopList(next); setSequenceConfirmed(false); }
   const clientsQuery = useQuery({ queryKey: ["freight-form-clients"], queryFn: loadRegisteredClients, staleTime: 60_000 });
   const clients = clientsQuery.data ?? [];
   const worksQuery = useQuery({
@@ -85,6 +91,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
     setSelectedWorkId(loadedSource.freight.workId);
     setSelectedVehicleKey(null);
     setFiles([]);
+    setStopList([]); setSequenceConfirmed(false); // stops are not copied from another freight or model
     setDistribution('automatic');
     setDriverId('');
     setSource(loadedSource.source);
@@ -159,6 +166,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
             setDistribution(draft.data.distribution);
             setDriverId(draft.data.driverId);
             setSource(draft.data.source);
+            setStopList(draft.data.stops); setSequenceConfirmed(draft.data.sequenceConfirmed);
             setDraftSaved(true);
           }
         }
@@ -173,12 +181,12 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
     setDraftSaved(false);
     const timer = window.setTimeout(() => {
       try {
-        sessionStorage.setItem(draftKey, JSON.stringify({ form: f, addresses: addressDetails, clientId: selectedClientId, workId: selectedWorkId, vehicleKey: selectedVehicleKey, orderId: orderIdRef.current, distribution, driverId, source }));
+        sessionStorage.setItem(draftKey, JSON.stringify({ form: f, addresses: addressDetails, clientId: selectedClientId, workId: selectedWorkId, vehicleKey: selectedVehicleKey, orderId: orderIdRef.current, distribution, driverId, source, stops, sequenceConfirmed }));
         setDraftSaved(true);
       } catch { setDraftSaved(false); }
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [draftKey, f, addressDetails, selectedClientId, selectedWorkId, selectedVehicleKey, distribution, driverId, source, result, saving]);
+  }, [draftKey, f, addressDetails, selectedClientId, selectedWorkId, selectedVehicleKey, distribution, driverId, source, result, saving, stops, sequenceConfirmed]);
 
   function selectWork(workId: string) {
     setSelectedWorkId(workId);
@@ -222,11 +230,13 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
 
   const origin = addressValue('origin');
   const destination = addressValue('destination');
-  const routeReady = !addressError(origin) && !addressError(destination);
+  // The route follows the sequence of the stops; a stop without a confirmed point leaves the route pending.
+  const via = stopWaypoints(stops.map(stop => stop.address.precision === 'unconfirmed' ? { lat: null, lng: null } : { lat: stop.address.lat, lng: stop.address.lng }));
+  const routeReady = !addressError(origin) && !addressError(destination) && via !== null;
   const routeQuery = useQuery({
-    queryKey: ['freight-confirmed-route', origin.lat, origin.lng, destination.lat, destination.lng],
+    queryKey: ['freight-confirmed-route', origin.lat, origin.lng, destination.lat, destination.lng, (via ?? []).map(point => `${point.lat},${point.lng}`).join(';')],
     enabled: routeReady,
-    queryFn: () => fetchDrivingRoute({ data: { fromLat: Number(origin.lat), fromLng: Number(origin.lng), toLat: Number(destination.lat), toLng: Number(destination.lng) } }),
+    queryFn: () => fetchDrivingRoute({ data: { fromLat: Number(origin.lat), fromLng: Number(origin.lng), toLat: Number(destination.lat), toLng: Number(destination.lng), ...(via?.length ? { via } : {}) } }),
     staleTime: 5 * 60_000,
     retry: 1,
   });
@@ -312,6 +322,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
     negotiated > 0 &&
     negotiated < antt.minimum_freight;
 
+  const stopsCargo = cargoPlan(num(f.cargo_weight_kg), num(f.volumes), stops.map(stop => ({ kind: stop.kind, weight: parseAmount(stop.weight), volumes: parseAmount(stop.volumes) })));
   const selectedClient = clients.find(client => client.id === selectedClientId);
   const selectedWork = works.find(work => work.id === selectedWorkId);
   const driversQuery = useQuery({
@@ -330,6 +341,8 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
     setSaving(true);
     try {
       const testMode = await readTestMode();
+      const stopsProblem = stopsFormError({ stops, sequenceConfirmed });
+      if (stopsProblem) throw new Error(stopsProblem);
       if (publish) {
         const problem = freightPublicationError({ testMode, clientName: f.client_name, workRequired: works.length > 0, workId: selectedWorkId, originError: addressError(origin), destinationError: addressError(destination), routeReady: Boolean(routeInfo), configurationReady: hasEffectiveConfiguration(), bodyCompatible: isBodyCompatible(selectedVehicle, f.req_body_type), calculationPending: selectedCalculation.isFetching, clientAmount: clientFreightValue, driverAmount: negotiated, applicableFloor: antt?.applicable ? antt.minimum_freight : null, mode: distribution, driverId, reservationError: reservationFormError({ scheduleMode: f.schedule_mode, pickupDate: f.pickup_date, pickupTime: f.pickup_time, deliveryDate: f.delivery_date, deliveryTime: f.delivery_time, originAddress: f.origin_address, destinationAddress: f.destination_address }, Date.now()) });
         if (problem) throw new Error(problem);
@@ -478,6 +491,11 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
         order = updated.data;
       }
       if (!order) throw new Error('Não foi possível confirmar a gravação do frete.');
+      // Stops are saved as one sequence; a retry sends the same stop ids, so nothing is duplicated.
+      if (stops.length || existing.data) {
+        const savedStops = await supabase.rpc('save_order_stops', { _order: order.id, _stops: stops.map(stopPayload) });
+        if (savedStops.error) throw new Error(`Frete salvo, mas as paradas não foram gravadas: ${savedStops.error.message}`);
+      }
       // Retry resumes the same saved order instead of inserting a duplicate.
       // Create chat room for oxygenated operation
       try {
@@ -532,7 +550,8 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
 
       // Upload de anexos
       for (const it of files) {
-        const path = `${order.id}/${it.id}-${it.file.name.replace(/[^\w.\-]/g, "_")}`;
+        const stopId = it.stopId && stops.some(stop => stop.id === it.stopId) ? it.stopId : null;
+        const path = stopId ? stopFilePath(order.id, stopId, it.id, it.file.name) : `${order.id}/${it.id}-${it.file.name.replace(/[^\w.\-]/g, "_")}`;
         const linked = await supabase.from('order_attachments').select('id').eq('id', it.id).maybeSingle();
         if (linked.error) throw linked.error;
         if (linked.data) continue;
@@ -543,7 +562,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
         const attachment = await supabase.from("order_attachments").insert({
           id: it.id, order_id: order.id, kind: it.kind, label: it.file.name,
           file_path: path, mime_type: it.file.type, size_bytes: it.file.size,
-          uploaded_by: u.user.id,
+          uploaded_by: u.user.id, stop_id: stopId,
         });
         if (attachment.error) throw attachment.error;
       }
@@ -594,7 +613,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
     }
   }
 
-  return { f, set, files, setFiles, saving, clients, clientsQuery, selectedClient, selectedClientId, handleClientSelect, works, worksQuery, selectedWork, selectedWorkId, selectWork, loadingWorks, origin, destination, updateAddress, mode, routeInfo, routeQuery, selectedVehicle, selectVehicle, comparisonConfigurations, floors, cargoRequirements, anttMissing, vehicleCatalog, bodyTypes, antt, anttLoading, anttDistance, anttAxles, clientFreightValue, negotiated, totalCost, profit, margin, tolls, extraCosts, marginAmount, suggestedValue, belowFloor, distribution, setDistribution, driverId, setDriverId, driversQuery, draftSaved, save, result, source, sourceQuery, saveTemplate, templateSaving };
+  return { f, set, files, setFiles, saving, clients, clientsQuery, selectedClient, selectedClientId, handleClientSelect, works, worksQuery, selectedWork, selectedWorkId, selectWork, loadingWorks, origin, destination, updateAddress, mode, routeInfo, routeQuery, selectedVehicle, selectVehicle, comparisonConfigurations, floors, cargoRequirements, anttMissing, vehicleCatalog, bodyTypes, antt, anttLoading, anttDistance, anttAxles, clientFreightValue, negotiated, totalCost, profit, margin, tolls, extraCosts, marginAmount, suggestedValue, belowFloor, distribution, setDistribution, driverId, setDriverId, driversQuery, draftSaved, save, result, source, sourceQuery, saveTemplate, templateSaving, stops, setStops, sequenceConfirmed, setSequenceConfirmed, stopsCargo };
 }
 export type FreightCreation = ReturnType<typeof useFreightCreation>;
 export const FreightCreationContext = createContext<FreightCreation | null>(null);

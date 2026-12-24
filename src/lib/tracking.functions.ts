@@ -91,7 +91,7 @@ export const refreshTrackingEta = createServerFn({ method: "POST" })
 export const fetchDrivingRoute = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { fromLat: number; fromLng: number; toLat: number; toLng: number }) => z.object({ fromLat:z.number().min(-90).max(90),fromLng:z.number().min(-180).max(180),toLat:z.number().min(-90).max(90),toLng:z.number().min(-180).max(180) }).parse(d),
+    (d: { fromLat: number; fromLng: number; toLat: number; toLng: number; via?: { lat: number; lng: number }[] }) => z.object({ fromLat:z.number().min(-90).max(90),fromLng:z.number().min(-180).max(180),toLat:z.number().min(-90).max(90),toLng:z.number().min(-180).max(180), via: z.array(z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })).max(20).optional() }).parse(d),
   )
   .handler(async ({ data }) => {
     const { calculateConfirmedRoute } = await import('./addresses/route.server');

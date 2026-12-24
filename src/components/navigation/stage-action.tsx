@@ -9,6 +9,9 @@ import { nextDriverAction, type DriverAction } from '@/lib/order-flow';
 import { STATUS_LABEL } from '@/lib/order-status';
 import { performDriverAction, stageFor } from '@/lib/driver-action';
 import type { NavigationOrder, Position } from '@/lib/navigation/model';
+import { useOrderStops } from '@/hooks/use-order-stops';
+import { STOPS_OPEN_STATUSES, nextStop, stopKindLabel, stopTitle, stopsBlockFinal } from '@/lib/freight-stops';
+import { StopFlow } from '@/components/driver/route/stop-flow';
 
 export interface StageActionProps { order: NavigationOrder; userId: string | null; remaining: number | null; position: Position | null; }
 
@@ -19,7 +22,10 @@ export function StageAction({ order, userId, remaining, position }: StageActionP
   const [details, setDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const action = nextDriverAction(order.status as never);
-  const stage = stageFor(action, remaining);
+  // Multi-stop freight: while a stop is open, its flow takes the place of the final delivery button.
+  const stops = useOrderStops(order.id).data ?? [];
+  const pendingStop = stopsBlockFinal(stops) || (STOPS_OPEN_STATUSES.includes(order.status) && nextStop(stops)) ? nextStop(stops) : null;
+  const stage = pendingStop && action === 'start_unloading' ? null : stageFor(action, remaining);
   const refresh = () => qc.invalidateQueries({ queryKey: ['driver-nav-order', order.id] });
 
   async function run(next: DriverAction, message: string) {
@@ -38,6 +44,10 @@ export function StageAction({ order, userId, remaining, position }: StageActionP
   const contact = order.status && ['driver_assigned','en_route_pickup','in_transit_to_pickup','near_pickup','arriving_pickup','at_pickup','loading'].includes(order.status) ? order.pickup_contact_name : order.delivery_contact_name;
   const big = 'h-14 w-full text-base font-black uppercase tracking-wide';
   return <div className="space-y-2">
+    {pendingStop && action === 'start_unloading' && userId && <div className="space-y-2">
+      <p className="text-sm font-semibold">Parada {pendingStop.sequence} · {stopKindLabel(pendingStop.kind)} — {stopTitle({ place: pendingStop.place_name, company: pendingStop.company_name, city: pendingStop.city })}</p>
+      <StopFlow key={`${pendingStop.id}:${pendingStop.status}`} stop={pendingStop} userId={userId} position={position} />
+    </div>}
     {stage === 'near_pickup' && <p role="status" className="text-sm font-medium text-brand">Você está chegando à coleta.</p>}
     {stage === 'near_delivery' && <p role="status" className="text-sm font-medium text-brand">Você está chegando ao destino.</p>}
     {stage === 'start_pickup' && <Button className={big} disabled={busy} onClick={() => run('start_pickup', 'Deslocamento até a coleta iniciado.')}><Navigation />Iniciar deslocamento à coleta</Button>}

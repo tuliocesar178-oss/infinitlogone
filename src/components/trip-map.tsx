@@ -22,7 +22,11 @@ export type TripMapProps = {
   driverAt?: string | null;
   driverId?: string | null;
   driverStale?: boolean;
+  /** Intermediate stops of a multi-stop freight, in sequence. */
+  stops?: TripMapStop[];
 };
+export interface TripMapStop { lat: number; lng: number; number: number; kind: string; title: string; done?: boolean; }
+const STOP_MARKER: Record<string, string> = { pickup: 'bg-success text-success-foreground', operational: 'bg-warning text-warning-foreground' };
 
 function resolveRouteColor(): string {
   const element = document.createElement('span'); element.className = 'text-brand'; document.body.append(element);
@@ -40,8 +44,10 @@ export function TripMap({
   interactive = true,
   driverLabel,
   vehicleLabel,
-  driverHeading, driverAt, driverId, driverStale,
+  driverHeading, driverAt, driverId, driverStale, stops,
 }: TripMapProps) {
+  const stopMarkers = useRef<mapboxgl.Marker[]>([]);
+  const stopsKey = (stops ?? []).map(stop => `${stop.number}:${stop.kind}:${stop.lat}:${stop.lng}:${stop.done ? 1 : 0}`).join('|');
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const driverMarker = useRef<mapboxgl.Marker | null>(null);
@@ -123,6 +129,22 @@ export function TripMap({
     }
   }, [driver?.lat, driver?.lng, destination?.lat, destination?.lng, origin?.lat, origin?.lng, ready, driverLabel, vehicleLabel, driverHeading, driverAt, driverId, driverStale]);
 
+  // stop markers: number and type of each stop
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    stopMarkers.current.forEach(marker => marker.remove());
+    stopMarkers.current = (stops ?? []).map(stop => {
+      const el = document.createElement('div');
+      el.textContent = String(stop.number);
+      el.title = stop.title;
+      el.setAttribute('aria-label', stop.title);
+      el.className = `grid h-6 w-6 place-items-center rounded-full border-2 border-background text-[11px] font-bold shadow-sm ${STOP_MARKER[stop.kind] ?? 'bg-brand text-brand-foreground'} ${stop.done ? 'opacity-50' : ''}`;
+      return new mapboxgl.Marker({ element: el }).setLngLat([stop.lng, stop.lat]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText(stop.title)).addTo(map);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopsKey, ready]);
+
   // fit bounds
   useEffect(() => {
     const map = mapRef.current;
@@ -131,13 +153,15 @@ export function TripMap({
     if (driver) pts.push([driver.lng, driver.lat]);
     if (destination) pts.push([destination.lng, destination.lat]);
     if (origin) pts.push([origin.lng, origin.lat]);
+    for (const stop of stops ?? []) pts.push([stop.lng, stop.lat]);
     if (pts.length < 2) return;
     const bounds = pts.reduce(
       (b, p) => b.extend(p as mapboxgl.LngLatLike),
       new mapboxgl.LngLatBounds(pts[0], pts[0]),
     );
     map.fitBounds(bounds, { padding: 60, maxZoom: 14, duration: 800 });
-  }, [destination?.lat, destination?.lng, origin?.lat, origin?.lng, ready]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destination?.lat, destination?.lng, origin?.lat, origin?.lng, ready, stopsKey]);
 
   // route line
   useEffect(() => {

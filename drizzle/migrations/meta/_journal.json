@@ -302,6 +302,20 @@
       "when": 1798118353929,
       "tag": "0042_freight_reservations",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798140253612,
+      "tag": "0043_order_stops_multi_stop_freight",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798140958961,
+      "tag": "0044_delivery_evidence_ignores_stop_files",
+      "breakpoints": true
     }
   ]
 }

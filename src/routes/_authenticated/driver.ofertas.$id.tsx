@@ -1,3 +1,4 @@
+import { MyRoute } from '@/components/driver/route/my-route';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -160,6 +161,7 @@ function DriverOfferPage() {
         <OfferVehicleRequirements data={data} vehicleId={vehicleId} onVehicleChange={setChosenVehicle} state={state} />
         <OfferCargo order={data.order} offerId={data.offer.id} />
         <OfferRoute order={data.order} />
+        <MyRoute readOnly userId={null} position={null} className="card-soft p-5" order={{ id: data.order.id, status: 'awaiting_driver', origin_address: data.order.origin_address ?? '', destination_address: data.order.destination_address ?? '', distance_km: data.order.distance_km, pickup_window_start: data.order.pickup_window_start }} />
         <OfferDocuments data={data} />
         <OfferPayment data={data} />
         <OfferContacts data={data} />

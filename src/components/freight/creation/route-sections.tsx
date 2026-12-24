@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useFreightForm } from './use-freight-creation';
 import { FreightSection, FieldGrid, TextField, SummaryValue } from './fields';
 import { ScheduleModeField } from './schedule-mode-field';
+import { stopKindLabel, stopTitle } from '@/lib/freight-stops';
 
 const TripMap = lazy(() => import('@/components/trip-map').then(module => ({ default: module.TripMap })));
 export function RouteSections() {
@@ -21,12 +22,12 @@ export function RouteSections() {
         {c.routeQuery.isFetching && <p role="status" className="text-sm text-muted-foreground">Calculando distância rodoviária…</p>}
         {c.routeQuery.isError && <p role="alert" className="text-sm text-destructive">Não foi possível calcular a rota. <Button variant="link" onClick={() => void c.routeQuery.refetch()}>Tentar novamente</Button></p>}
         <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-          <SummaryValue label="Distância rodoviária" value={c.routeInfo ? `${c.routeInfo.distance_km.toLocaleString('pt-BR')} km` : 'Pontos pendentes'} />
+          <SummaryValue label={c.stops.length ? `Distância total (${c.stops.length} parada${c.stops.length > 1 ? 's' : ''})` : 'Distância rodoviária'} value={c.routeInfo ? `${c.routeInfo.distance_km.toLocaleString('pt-BR')} km` : 'Pontos pendentes'} />
           <SummaryValue label="Tempo de deslocamento" value={c.routeInfo ? `${Math.floor(c.routeInfo.duration_minutes / 60)}h ${Math.round(c.routeInfo.duration_minutes % 60)}min` : 'Não calculado'} />
           <SummaryValue label="Origem" value={[c.origin.city, c.origin.state].filter(Boolean).join(' / ')} />
           <SummaryValue label="Destino" value={[c.destination.city, c.destination.state].filter(Boolean).join(' / ')} />
         </dl>
-        {c.routeInfo && geometry && <div className="mt-5 h-72 overflow-hidden rounded-md border border-border" aria-label="Mapa da rota rodoviária"><ClientOnly fallback={<div className="h-full animate-pulse bg-secondary" />}><Suspense fallback={<div className="h-full animate-pulse bg-secondary" />}><TripMap className="h-full w-full" origin={c.origin.lat != null && c.origin.lng != null ? { lat: c.origin.lat, lng: c.origin.lng } : null} destination={c.destination.lat != null && c.destination.lng != null ? { lat: c.destination.lat, lng: c.destination.lng } : null} routeGeoJSON={geometry} /></Suspense></ClientOnly></div>}
+        {c.routeInfo && geometry && <div className="mt-5 h-72 overflow-hidden rounded-md border border-border" aria-label="Mapa da rota rodoviária"><ClientOnly fallback={<div className="h-full animate-pulse bg-secondary" />}><Suspense fallback={<div className="h-full animate-pulse bg-secondary" />}><TripMap className="h-full w-full" origin={c.origin.lat != null && c.origin.lng != null ? { lat: c.origin.lat, lng: c.origin.lng } : null} destination={c.destination.lat != null && c.destination.lng != null ? { lat: c.destination.lat, lng: c.destination.lng } : null} routeGeoJSON={geometry} stops={c.stops.flatMap((stop, index) => stop.address.lat != null && stop.address.lng != null && stop.address.precision !== 'unconfirmed' ? [{ lat: stop.address.lat, lng: stop.address.lng, number: index + 1, kind: stop.kind, title: `Parada ${index + 1} · ${stopKindLabel(stop.kind)} · ${stopTitle({ place: stop.place, company: stop.company, city: stop.address.city })}` }] : [])} /></Suspense></ClientOnly></div>}
       </div>
     </FreightSection>
     <ScheduleFields />
