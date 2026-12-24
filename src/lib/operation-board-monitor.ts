@@ -1,3 +1,4 @@
+import { reservationNotStarted } from "@/lib/reservations";
 import { z } from "zod";
 import nearestPointOnLine from "@turf/nearest-point-on-line";
 import { lineString, point } from "@turf/helpers";
@@ -80,6 +81,8 @@ export function boardKpis(orders: BoardOrder[], now: number, settings = DEFAULT_
 export type DetectedAlert = { order_id: string; type: string; description: string; severity: "high" | "medium"; alert_key: string; metadata: { started_at: string; distance_m?: number; minutes?: number } };
 export function detectAlerts(order: BoardOrder, samples: TelemetryPoint[], now: number, settings = DEFAULT_MONITORING): DetectedAlert[] {
   if (!ACTIVE_STATUSES.includes(order.status)) return [];
+  // A confirmed reservation the driver has not started is not tracked, so it has no GPS, stop or deadline alert.
+  if (reservationNotStarted(order)) return [];
   const alerts: DetectedAlert[] = [];
   const add = (type: string, started: number, description: string, severity: "high" | "medium", extra: { distance_m?: number; minutes?: number } = {}) => alerts.push({ order_id: order.id, type, description, severity, alert_key: `${order.id}:${type}:${new Date(started).toISOString()}`, metadata: { started_at: new Date(started).toISOString(), ...extra } });
   const ping = timestamp(order.last_ping_at);

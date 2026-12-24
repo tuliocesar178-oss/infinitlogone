@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { requireRoles } from '@/lib/roles';
 import { AppShell } from "@/components/app-shell";
 import { TestModeControl } from '@/components/ops/test-mode-control';
+import { ReservationRulesControl } from '@/components/ops/reservation-rules-control';
 import { Activity, DollarSign, MapPin, Package, TruckIcon, Users } from "lucide-react";
 
 
@@ -18,6 +19,7 @@ function AdminDashboard() {
   return (
     <AppShell title="Painel do Administrador" subtitle="Visão completa da operação em tempo real.">
       <TestModeControl />
+      <ReservationRulesControl />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={<Package />} label="Pedidos hoje" value="0" />
         <Kpi icon={<TruckIcon />} label="Motoristas online" value="0" />

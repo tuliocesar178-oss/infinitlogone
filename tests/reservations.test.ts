@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   brasiliaDate, brasiliaInstant, brasiliaTime, isReservationLockError, parseReservationRules, pickupSuggestsReservation,
-  reservationFormError, reservationGroups, reservationLocked, reservationLockMessage, reservationNotStarted, reservationState,
+  releasePreview, reservationFormError, reservationGroups, reservationLocked, reservationLockMessage, reservationNotStarted, reservationState,
   type ReservationFacts,
 } from "@/lib/reservations";
 
@@ -82,5 +82,20 @@ describe("reservas de frete", () => {
   it("mantém as regras padrão quando a configuração é inválida", () => {
     expect(parseReservationRules({ reminder_minutes: "x" })).toMatchObject({ reminder_minutes: [1440, 120, 30], late_tolerance_minutes: 15, release_mode: "day_start" });
     expect(parseReservationRules({ reminder_minutes: [60], late_tolerance_minutes: 30 })).toMatchObject({ reminder_minutes: [60], late_tolerance_minutes: 30 });
+  });
+});
+
+describe("cadastro e operação de reservas", () => {
+  const form = { scheduleMode: "scheduled", pickupDate: "2027-01-10", pickupTime: "08:00", deliveryDate: "2027-01-10", deliveryTime: "18:00", originAddress: "Rua A", destinationAddress: "Rua B" };
+  it("recusa reserva com coleta no passado e aceita coleta futura", () => {
+    expect(reservationFormError(form, Date.parse("2027-01-10T10:59:59Z"))).toBeNull(); // coleta às 08:00 de Brasília
+    expect(reservationFormError(form, Date.parse("2027-01-10T11:00:00Z"))).toContain("futuros");
+  });
+  it("libera 2 horas antes da coleta, nunca antes do dia da coleta", () => {
+    const lead = { release_mode: "lead" as const, release_lead_minutes: 120 };
+    expect(releasePreview("2027-01-10T11:00:00Z", lead)).toBe("2027-01-10T09:00:00.000Z");
+    expect(releasePreview("2027-01-10T04:00:00Z", lead)).toBe("2027-01-10T03:00:00.000Z"); // coleta 01:00 → 00:00 do dia
+    expect(releasePreview("2027-01-10T11:00:00Z", { release_mode: "at_time", release_lead_minutes: 120 })).toBe("2027-01-10T11:00:00.000Z");
+    expect(releasePreview(null, lead)).toBeNull();
   });
 });

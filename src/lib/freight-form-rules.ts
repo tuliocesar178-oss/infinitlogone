@@ -14,9 +14,12 @@ export interface FreightPublicationFacts {
   applicableFloor: number | null;
   mode: 'automatic' | 'manual';
   driverId: string;
+  /** Missing reservation data; checked in every mode because the database refuses it too. */
+  reservationError?: string | null;
 }
 /** Same production guards, evaluated together instead of at wizard steps. */
 export function freightPublicationError(facts: FreightPublicationFacts): string | null {
+  if (facts.reservationError) return facts.reservationError;
   if (!facts.testMode) {
     if (!facts.clientName.trim()) return 'Informe o nome do cliente.';
     if (facts.workRequired && !facts.workId) return 'Selecione a obra de destino.';

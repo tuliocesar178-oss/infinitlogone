@@ -21,6 +21,8 @@ import { z } from "zod";
 import { CompletenessNotice } from '@/components/ops/completeness-notice';
 import { EditAddresses } from '@/components/addresses/edit-addresses';
 import { FreightTimeline } from '@/components/finance/freight-timeline';
+import { ReservationPanel } from '@/components/orders/reservation/reservation-panel';
+import { RESERVATION_EVENT_LABEL } from '@/lib/reservations';
 
 export const Route = createFileRoute("/_authenticated/ops/pedidos/$id")({
   validateSearch: (search: Record<string, unknown>) => z.object({
@@ -211,6 +213,7 @@ function OrderDetail() {
                   <EditAddresses order={order} />
                   <Info k="Origem" v={`${order.origin_address}${order.origin_city ? ` · ${order.origin_city}` : ""}`} />
                   <Info k="Destino" v={`${order.destination_address}${order.destination_city ? ` · ${order.destination_city}` : ""}`} />
+                  <Info k="Tipo" v={order.schedule_mode === "scheduled" ? "Agendado (reserva)" : "Imediato"} />
                   <Info
                     k="Janela de coleta"
                     v={fmtWindow(order.pickup_window_start, order.pickup_window_end)}
@@ -243,7 +246,7 @@ function OrderDetail() {
                   <ul className="space-y-3 text-sm">
                     {(eventsQ.data ?? []).map((e) => (
                       <li key={e.id} className="flex items-start justify-between gap-3">
-                        <span>{STATUS_LABEL[e.to_status ?? ""] ?? (e.event_type === "order_repeated" ? "Criado por repetição de frete" : e.event_type)}</span>
+                        <span>{RESERVATION_EVENT_LABEL[e.event_type] ?? STATUS_LABEL[e.to_status ?? ""] ?? (e.event_type === "order_repeated" ? "Criado por repetição de frete" : e.event_type)}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">
                           {new Date(e.created_at).toLocaleString("pt-BR")}
                         </span>
@@ -257,6 +260,7 @@ function OrderDetail() {
               </div>
 
               <div className="space-y-6">
+                <ReservationPanel order={order} onChanged={() => { orderQ.refetch(); eventsQ.refetch(); }} />
                 <section className="card-soft p-6">
                   <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                     Compartilhar rastreio

@@ -146,7 +146,7 @@ export interface ReservationFormFacts {
   originAddress: string; destinationAddress: string;
 }
 /** Fields a reservation must have before it is published. */
-export function reservationFormError(f: ReservationFormFacts): string | null {
+export function reservationFormError(f: ReservationFormFacts, now?: number): string | null {
   if (f.scheduleMode !== "scheduled") return null;
   if (!f.pickupDate) return "Frete agendado: informe a data da coleta.";
   if (!f.pickupTime) return "Frete agendado: informe o horário previsto da coleta.";
@@ -154,6 +154,9 @@ export function reservationFormError(f: ReservationFormFacts): string | null {
   if (!f.originAddress.trim()) return "Frete agendado: informe o endereço de coleta.";
   if (!f.destinationAddress.trim()) return "Frete agendado: informe o destino.";
   if (`${f.deliveryDate}T${f.deliveryTime}` < `${f.pickupDate}T${f.pickupTime}`) return "Frete agendado: a entrega prevista não pode ser anterior à coleta.";
+  const pickup = brasiliaInstant(f.pickupDate, f.pickupTime);
+  if (!pickup) return "Frete agendado: data ou horário da coleta inválido.";
+  if (now != null && Date.parse(pickup) <= now) return "Frete agendado: a coleta precisa estar em data e horário futuros.";
   return null;
 }
 /** A pickup on a later Brasília day than today is a reservation by nature. */
@@ -174,6 +177,22 @@ export function parseReservationRules(raw: unknown): ReservationRules {
   const parsed = reservationRulesSchema.safeParse(raw ?? {});
   return parsed.success ? parsed.data : DEFAULT_RESERVATION_RULES;
 }
+/** Moment the start should unlock, for display only: the server decides the real release. Never before the pickup day. */
+export function releasePreview(pickup: string | null | undefined, rules: Pick<ReservationRules, "release_mode" | "release_lead_minutes">): string | null {
+  const at = time(pickup);
+  if (at == null) return null;
+  if (rules.release_mode === "at_time") return new Date(at).toISOString();
+  const dayStart = time(brasiliaInstant(brasiliaDay(at), "00:00")) ?? at;
+  return new Date(rules.release_mode === "lead" ? Math.max(dayStart, at - rules.release_lead_minutes * 60_000) : dayStart).toISOString();
+}
+/** Labels of the audited reservation events shown in the freight history. */
+export const RESERVATION_EVENT_LABEL: Record<string, string> = {
+  reservation_rescheduled: "Reserva reagendada",
+  reservation_early_start_allowed: "Início antecipado liberado",
+  reservation_reassigned: "Reserva reatribuída",
+  reservation_late: "Atraso na reserva",
+  reservation_mode_changed: "Tipo de agendamento alterado",
+};
 export const RELEASE_MODE_LABEL: Record<ReleaseMode, string> = {
   day_start: "Desde a 0h do dia da coleta",
   lead: "Algumas horas antes da coleta",

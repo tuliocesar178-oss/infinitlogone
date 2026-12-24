@@ -20,6 +20,11 @@ describe('single-page freight rules', () => {
     expect(freightPublicationError({ ...valid, clientAmount: 2500, driverAmount: 1600 })).toContain('motorista abaixo');
     expect(freightPublicationError({ ...valid, clientAmount: 2500, driverAmount: 1800 })).toBeNull();
   });
+  test('a scheduled freight without its reservation data is not published, even in test mode', () => {
+    expect(freightPublicationError({ ...valid, reservationError: 'Frete agendado: informe a data da coleta.' })).toBe('Frete agendado: informe a data da coleta.');
+    expect(freightPublicationError({ ...valid, testMode: true, reservationError: 'Frete agendado: informe a data da coleta.' })).toBe('Frete agendado: informe a data da coleta.');
+    expect(freightPublicationError({ ...valid, reservationError: null })).toBeNull();
+  });
   test('manual distribution requires a selected driver', () => {
     expect(freightPublicationError({ ...valid, mode: 'manual' })).toBe('Selecione um motorista para a distribuição manual.');
     expect(freightPublicationError({ ...valid, mode: 'manual', driverId: 'motorista' })).toBeNull();

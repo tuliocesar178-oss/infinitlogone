@@ -17,6 +17,7 @@ import { trackingUrl } from '@/lib/order-status';
 import { freightSourceSchema, type FreightSource } from '@/lib/freight-repeat';
 import { loadFreightSource, saveFreightTemplate } from '@/lib/freight-templates';
 import { freightPublicationError, shouldResumeFreightReadOnly } from '@/lib/freight-form-rules';
+import { brasiliaInstant, reservationFormError } from '@/lib/reservations';
 import type { Work } from '@/lib/work';
 import QRCode from 'qrcode';
 import { toast } from 'sonner';
@@ -330,7 +331,7 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
     try {
       const testMode = await readTestMode();
       if (publish) {
-        const problem = freightPublicationError({ testMode, clientName: f.client_name, workRequired: works.length > 0, workId: selectedWorkId, originError: addressError(origin), destinationError: addressError(destination), routeReady: Boolean(routeInfo), configurationReady: hasEffectiveConfiguration(), bodyCompatible: isBodyCompatible(selectedVehicle, f.req_body_type), calculationPending: selectedCalculation.isFetching, clientAmount: clientFreightValue, driverAmount: negotiated, applicableFloor: antt?.applicable ? antt.minimum_freight : null, mode: distribution, driverId });
+        const problem = freightPublicationError({ testMode, clientName: f.client_name, workRequired: works.length > 0, workId: selectedWorkId, originError: addressError(origin), destinationError: addressError(destination), routeReady: Boolean(routeInfo), configurationReady: hasEffectiveConfiguration(), bodyCompatible: isBodyCompatible(selectedVehicle, f.req_body_type), calculationPending: selectedCalculation.isFetching, clientAmount: clientFreightValue, driverAmount: negotiated, applicableFloor: antt?.applicable ? antt.minimum_freight : null, mode: distribution, driverId, reservationError: reservationFormError({ scheduleMode: f.schedule_mode, pickupDate: f.pickup_date, pickupTime: f.pickup_time, deliveryDate: f.delivery_date, deliveryTime: f.delivery_time, originAddress: f.origin_address, destinationAddress: f.destination_address }, Date.now()) });
         if (problem) throw new Error(problem);
       } else if (!testMode) {
         for (const type of ['origin','destination'] as const) {
@@ -342,7 +343,11 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sua sessão expirou. Entre novamente.");
       const canOffer = publish && routeInfo !== null && negotiated > 0;
+      const scheduled = f.schedule_mode === 'scheduled';
+      // A reservation is typed in Brasília time whatever the computer timezone is.
+      const when = (date: string, hour: string) => scheduled && date ? brasiliaInstant(date, hour || '00:00') : combineDateTime(date, hour);
       const payload = {
+        schedule_mode: scheduled ? 'scheduled' : 'immediate',
         client_id: selectedClientId || null,
         work_id: selectedWorkId || null,
         recorded_distance_km: null,
@@ -403,10 +408,10 @@ export function useFreightCreation(options: FreightCreationOptions = {}) {
         volumes: f.volumes ? Number(f.volumes) : null,
         cargo_type: f.cargo_type || null,
         price: num(f.price),
-        pickup_window_start: combineDateTime(f.pickup_date, f.pickup_time),
-        pickup_window_end: combineDateTime(f.pickup_date, f.pickup_end_time || f.pickup_time),
-        delivery_window_start: combineDateTime(f.delivery_date, f.delivery_time),
-        delivery_window_end: combineDateTime(f.delivery_date, f.delivery_end_time || f.delivery_time),
+        pickup_window_start: when(f.pickup_date, f.pickup_time),
+        pickup_window_end: when(f.pickup_date, f.pickup_end_time || f.pickup_time),
+        delivery_window_start: when(f.delivery_date, f.delivery_time),
+        delivery_window_end: when(f.delivery_date, f.delivery_end_time || f.delivery_time),
         pickup_franchise_minutes: f.pickup_franchise_minutes ? Number(f.pickup_franchise_minutes) : null,
         delivery_franchise_minutes: f.delivery_franchise_minutes ? Number(f.delivery_franchise_minutes) : null,
         priority: f.priority,

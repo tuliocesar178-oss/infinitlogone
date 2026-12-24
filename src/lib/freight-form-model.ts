@@ -49,6 +49,8 @@ export type FreightForm = {
   delivery_reference: string;
   delivery_dock: string;
   delivery_gate: string;
+  /** immediate = starts on acceptance; scheduled = reservation that only starts on the programmed date. */
+  schedule_mode: string;
   // 4 Carga
   cargo_weight_kg: string;
   volumes: string;
@@ -105,7 +107,7 @@ export const EMPTY_FREIGHT_FORM: FreightForm = {
   destination_address: "", destination_city: "", destination_state: "", destination_zip: "",
   destination_neighborhood: "", destination_number: "", destination_lat: "", destination_lng: "",
   delivery_date: "", delivery_time: "", delivery_end_time: "", delivery_franchise_minutes: "",
-  delivery_reference: "", delivery_dock: "", delivery_gate: "",
+  delivery_reference: "", delivery_dock: "", delivery_gate: "", schedule_mode: "immediate",
   cargo_weight_kg: "", volumes: "", cargo_volume_m3: "", cargo_type: "",
   cargo_description: "", invoice_value: "", invoice_number: "", cte_number: "", mdfe_number: "",
   cargo_notes: "",

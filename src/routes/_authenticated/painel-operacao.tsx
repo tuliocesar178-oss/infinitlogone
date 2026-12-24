@@ -14,6 +14,8 @@ import { OperationalMapWorkspace } from "@/components/ops/operational-map-worksp
 import { PanelSection } from "@/components/operation-panel/panel-section";
 import { OverviewIndicators } from "@/components/operation-panel/overview-indicators";
 import { RecordsSheet } from "@/components/operation-panel/records-sheet";
+import { useReservationRules } from "@/hooks/use-reservation-rules";
+import { DEFAULT_RESERVATION_RULES, RESERVATION_INDICATORS, reservationGroups } from "@/lib/reservations";
 import { FreightKanban } from "@/components/operation-panel/freight-kanban";
 import { AlertCenter } from "@/components/operation-panel/alert-center";
 import { OperationStats } from "@/components/operation-panel/operation-stats";
@@ -153,11 +155,14 @@ function OperationPanel() {
   const selectKpi = useCallback((key: KpiKey) => setSelection({ kind: "kpi", key }), []);
   const selectChart = useCallback((key: string, value: string) => setSelection({ kind: "chart", key, value }), []);
 
+  const lateTolerance = (useReservationRules().data ?? DEFAULT_RESERVATION_RULES).late_tolerance_minutes;
   const records = useMemo(() => {
     if (!selection) return null;
     if (selection.kind === "overview") {
       const freight = FREIGHT_INDICATORS.find((i) => i.key === selection.key);
       if (freight) return { title: freight.label, orders: freightIndicatorOrders(selection.key as FreightIndicatorKey, data.orders, tick) };
+      const reservation = RESERVATION_INDICATORS.find((i) => `res_${i.key}` === selection.key);
+      if (reservation) return { title: reservation.label, orders: reservationGroups(data.orders, tick, lateTolerance)[reservation.key] };
       const driver = DRIVER_INDICATORS.find((i) => i.key === selection.key);
       return { title: driver?.label ?? "Motoristas", drivers: driverIndicatorRows(selection.key as DriverIndicatorKey, data.fleet, data.orders) };
     }
@@ -166,7 +171,7 @@ function OperationPanel() {
     const value = selection.value ?? "";
     const title = selection.key === "status" ? `Situação: ${STATUS_LABEL[value] ?? value}` : selection.key === "category" ? `Ocorrências: ${ALERT_LABELS[value] ?? value}` : selection.key === "day" ? `Entregas de ${value.split("-").reverse().join("/")}` : `Atraso: ${value}`;
     return { title, orders: chartOrders(selection.key, value, data.orders, data.incidents, bounds) };
-  }, [selection, data.orders, data.fleet, data.incidents, data.settings, tick, period, from, to]);
+  }, [selection, data.orders, data.fleet, data.incidents, data.settings, tick, period, from, to, lateTolerance]);
   const operating = useMemo(() => operatingDriverIds(data.orders), [data.orders]);
 
   const openIncidents = useMemo(() => activeMonitoringIncidents(data.incidents, data.orders), [data.incidents, data.orders]);
@@ -203,7 +208,7 @@ function OperationPanel() {
       {critical > 0 && <div className="flex flex-wrap items-center gap-3 border-l-4 border-destructive bg-destructive/10 px-4 py-2 text-sm"><AlertTriangle className="h-4 w-4 text-destructive" /><b>{critical} ocorrência(s) crítica(s)</b><Button variant="ghost" size="sm" onClick={() => reveal("alerts")}>Consultar</Button></div>}
 
       {visible("overview", 0) && <PanelSection id="overview" title={SECTIONS[0].title} summary="clique em um número para ver os registros" collapsed={Boolean(collapsed["overview"])} onToggle={toggle}>
-        <OverviewIndicators orders={data.orders} fleet={data.fleet} now={tick} selected={selection?.kind === "overview" ? selection.key : null} onSelect={selectOverview} />
+        <OverviewIndicators orders={data.orders} fleet={data.fleet} now={tick} lateToleranceMinutes={lateTolerance} selected={selection?.kind === "overview" ? selection.key : null} onSelect={selectOverview} />
       </PanelSection>}
 
       {visible("map", 1) && <PanelSection id="map" title={SECTIONS[1].title} collapsed={Boolean(collapsed["map"])} onToggle={toggle}>

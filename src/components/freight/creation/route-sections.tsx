@@ -5,6 +5,7 @@ import { AddressFields } from '@/components/addresses/address-fields';
 import { Button } from '@/components/ui/button';
 import { useFreightForm } from './use-freight-creation';
 import { FreightSection, FieldGrid, TextField, SummaryValue } from './fields';
+import { ScheduleModeField } from './schedule-mode-field';
 
 const TripMap = lazy(() => import('@/components/trip-map').then(module => ({ default: module.TripMap })));
 export function RouteSections() {
@@ -50,13 +51,15 @@ function EndpointFields({ type }: { type: 'origin' | 'destination' }) {
 }
 function ScheduleFields() {
   const c = useFreightForm();
+  const scheduled = c.f.schedule_mode === 'scheduled';
   return <FreightSection id="datas" title="Datas e horários" number="04" icon={<CalendarClock className="h-4 w-4" />}>
+    <ScheduleModeField />
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">{(['pickup', 'delivery'] as const).map(prefix => <div key={prefix} className="space-y-4">
       <h3 className="text-sm font-semibold">{prefix === 'pickup' ? 'Coleta e carregamento' : 'Entrega e descarregamento'}</h3>
       <FieldGrid>
-        <TextField label={prefix === 'pickup' ? 'Data prevista de coleta' : 'Data prevista de entrega'} type="date" value={c.f[`${prefix}_date`]} onChange={v => c.set(`${prefix}_date`, v)} />
+        <TextField label={prefix === 'pickup' ? 'Data prevista de coleta' : 'Data prevista de entrega'} type="date" required={scheduled} value={c.f[`${prefix}_date`]} onChange={v => c.set(`${prefix}_date`, v)} />
         <TextField label={prefix === 'pickup' ? 'Carregamento previsto (min)' : 'Descarregamento previsto (min)'} type="number" min="0" value={c.f[`${prefix}_franchise_minutes`]} onChange={v => c.set(`${prefix}_franchise_minutes`, v)} />
-        <TextField label="Início da janela" type="time" value={c.f[`${prefix}_time`]} onChange={v => c.set(`${prefix}_time`, v)} />
+        <TextField label={scheduled ? (prefix === 'pickup' ? 'Horário previsto da coleta' : 'Horário previsto da entrega') : 'Início da janela'} type="time" required={scheduled} value={c.f[`${prefix}_time`]} onChange={v => c.set(`${prefix}_time`, v)} />
         <TextField label="Fim da janela" type="time" value={c.f[`${prefix}_end_time`]} onChange={v => c.set(`${prefix}_end_time`, v)} />
       </FieldGrid>
     </div>)}</div>
