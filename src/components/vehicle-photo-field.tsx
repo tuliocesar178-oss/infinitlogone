@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { VehiclePhoto } from '@/components/vehicle-photo';
 import { removeVehiclePhoto, uploadVehiclePhoto } from '@/lib/vehicle-photo-upload';
 import { VEHICLE_PHOTO_ACCEPT, VEHICLE_PHOTO_MAX_SOURCE_BYTES, vehiclePhotoProblem } from '@/lib/vehicle-photo';
+import { LightweightCamera } from '@/components/lightweight-camera';
 
 export interface VehiclePhotoFieldProps {
   vehicleId: string;
@@ -26,9 +27,8 @@ function message(error: unknown, fallback: string): string {
  * user confirms. Used by the driver profile and by the staff vehicle screens.
  */
 export function VehiclePhotoField({ vehicleId, path, url, vehicleLabel, onChanged }: VehiclePhotoFieldProps) {
-  const cameraId = useId();
   const galleryId = useId();
-  const cameraRef = useRef<HTMLInputElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -43,10 +43,9 @@ export function VehiclePhotoField({ vehicleId, path, url, vehicleLabel, onChange
     return () => URL.revokeObjectURL(objectUrl);
   }, [selected]);
 
-  function choose(files: FileList | null) {
+  function choose(files: FileList | File[] | null) {
     const file = files?.[0] ?? null;
     // Allow picking the same file again after cancelling.
-    if (cameraRef.current) cameraRef.current.value = '';
     if (galleryRef.current) galleryRef.current.value = '';
     if (!file) return;
     const problem = vehiclePhotoProblem(file, VEHICLE_PHOTO_MAX_SOURCE_BYTES);
@@ -93,8 +92,7 @@ export function VehiclePhotoField({ vehicleId, path, url, vehicleLabel, onChange
         )}
       </div>
 
-      <input ref={cameraRef} id={cameraId} type="file" accept={VEHICLE_PHOTO_ACCEPT} capture="environment" className="sr-only" tabIndex={-1}
-        aria-label="Tirar foto do veículo" onChange={(event) => choose(event.target.files)} />
+      <LightweightCamera open={cameraOpen} onClose={() => setCameraOpen(false)} onCapture={file => choose([file])} onGallery={() => galleryRef.current?.click()} />
       <input ref={galleryRef} id={galleryId} type="file" accept={VEHICLE_PHOTO_ACCEPT} className="sr-only" tabIndex={-1}
         aria-label="Escolher foto do veículo na galeria" onChange={(event) => choose(event.target.files)} />
 
@@ -114,7 +112,7 @@ export function VehiclePhotoField({ vehicleId, path, url, vehicleLabel, onChange
       ) : (
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="outline" disabled={busy !== null} onClick={() => cameraRef.current?.click()}>
+            <Button type="button" variant="outline" disabled={busy !== null} onClick={() => setCameraOpen(true)}>
               <Camera className="h-4 w-4" aria-hidden="true" /> Tirar foto
             </Button>
             <Button type="button" variant="outline" disabled={busy !== null} onClick={() => galleryRef.current?.click()}>

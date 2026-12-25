@@ -1,5 +1,10 @@
 # Roadmap
 
+## Câmera em celulares simples (25/12)
+- [x] Substituir a abertura da câmera externa por captura interna leve em coleta, entrega, paradas, ocorrências e foto do veículo; preservar categorias, anexos e galeria; sem alterar fotos já enviadas
+- [x] Conferir no navegador com câmera simulada: captura até 1600 px / 15 fps sem áudio, categoria Nota fiscal, várias fotos, permissão negada, galeria, liberação da câmera ao sair e ausência de prévias automáticas; 17 testes de categorias/veículo passaram
+- [ ] Confirmar no celular simples do motorista: fecha ao abrir a câmera externa; depende do aparelho físico após publicação
+
 ## Cartões de fotos do motorista (24/12)
 - [x] Substituir seletor por cartões nas evidências de coleta e entrega; clique abre captura na categoria escolhida, com galeria por cartão e contador de fotos selecionadas
 - [x] Preservar categorias, múltiplos arquivos, substituição, remoção e envio existentes; 13 testes passaram; formulário de entrega conferido em 394 px nos temas claro e escuro, sem enviar arquivos nem concluir frete real

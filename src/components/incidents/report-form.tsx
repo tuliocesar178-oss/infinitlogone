@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Camera, Paperclip, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { LightweightCamera } from '@/components/lightweight-camera';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
@@ -23,14 +24,16 @@ export function IncidentReportForm({ workspace: w, orderId: preferred, onSent }:
   const [files, setFiles] = useState<IncidentDraft['files']>([]), [drafts, setDrafts] = useState<IncidentDraft[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [frozen, setFrozen] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const gallery = useRef<HTMLInputElement>(null);
   const lock = useRef(false), requestId = useRef<string | null>(null);
   const send = useServerFn(createIncident), qc = useQueryClient();
   const order = orders.find(o => o.id === orderId), category = w.categories.find(c => c.value === type);
   const refreshDrafts = () => readDrafts(w.userId).then(setDrafts).catch(() => setError('Rascunhos indisponíveis neste aparelho.'));
   useEffect(() => { void refreshDrafts(); }, [w.userId]);
-  async function addFiles(selected: FileList | null) {
+  async function addFiles(selected: FileList | File[] | null) {
     if (!selected) return;
-    try { const next = await Promise.all(Array.from(selected).map(async f => ({ id: crypto.randomUUID(), file: await compressIncidentImage(f) }))); if (next.some(f => f.file.size > 20 * 1024 * 1024) || files.length + next.length > 10) throw new Error('Selecione até 10 arquivos, com no máximo 20 MB cada.'); setFiles(previous => [...previous, ...next]); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível preparar os anexos.'); }
+    try { const next: IncidentDraft['files'] = []; for (const file of Array.from(selected)) next.push({ id: crypto.randomUUID(), file: await compressIncidentImage(file) }); if (next.some(f => f.file.size > 20 * 1024 * 1024) || files.length + next.length > 10) throw new Error('Selecione até 10 arquivos, com no máximo 20 MB cada.'); setFiles(previous => [...previous, ...next]); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível preparar os anexos.'); }
   }
   async function transmit(draft: IncidentDraft) {
     const result = await send({ data: draft.payload });
@@ -76,7 +79,8 @@ export function IncidentReportForm({ workspace: w, orderId: preferred, onSent }:
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={affects} onChange={e => setAffects(e.target.checked)} />Pode afetar o prazo da coleta ou entrega</label>
     <label className="block space-y-1 text-sm font-medium">Minha previsão de resolução (opcional)<Input aria-label="Minha previsão de resolução" type="datetime-local" value={eta} onChange={e => setEta(e.target.value)} /></label>
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={gps} onChange={e => setGps(e.target.checked)} />Autorizar localização neste registro (opcional)</label>
-    <div className="grid grid-cols-2 gap-2"><label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border text-sm"><Camera className="h-4 w-4" />Câmera<input aria-label="Foto da câmera" type="file" className="sr-only" accept="image/*" capture="environment" onChange={e => void addFiles(e.target.files)} /></label><label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border text-sm"><Paperclip className="h-4 w-4" />Galeria / documentos<input aria-label="Fotos e documentos" type="file" className="sr-only" multiple accept="image/*,.pdf,.xml" onChange={e => void addFiles(e.target.files)} /></label></div>
+    <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="min-h-12" onClick={() => setCameraOpen(true)}><Camera className="h-4 w-4" />Câmera</Button><label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border text-sm"><Paperclip className="h-4 w-4" />Galeria / documentos<input ref={gallery} aria-label="Fotos e documentos" type="file" className="sr-only" multiple accept="image/*,.pdf,.xml" onChange={e => void addFiles(e.target.files)} /></label></div>
+    <LightweightCamera open={cameraOpen} onClose={() => setCameraOpen(false)} onCapture={file => void addFiles([file])} onGallery={() => gallery.current?.click()} />
     {files.map(f => <div key={f.id} className="flex items-center gap-2 text-sm"><span className="min-w-0 flex-1 break-all">{f.file.name}</span><Button size="icon" variant="ghost" aria-label={`Remover ${f.file.name}`} onClick={() => setFiles(previous => previous.filter(p => p.id !== f.id))}><Trash2 /></Button></div>)}
     </fieldset>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
