@@ -28,6 +28,7 @@ import { uploadDriverPhotos } from "@/lib/driver-photo-upload";
 import { MyRoute } from "@/components/driver/route/my-route";
 import { useOrderStops } from "@/hooks/use-order-stops";
 import { isStopsLockError, stopsBlockFinal } from "@/lib/freight-stops";
+import { SignatureField } from "./signature-field";
 
 
 export type Order = {
@@ -541,23 +542,6 @@ export function DeliveryEvidenceForm({ orderId, userId, position, onDone, onCanc
   const [signatureData, setSignatureData] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const canvasRef = (node: HTMLCanvasElement | null) => {
-    if (!node) return;
-    const ctx = node.getContext("2d");
-    if (!ctx) return;
-    let drawing = false;
-    const draw = (e: PointerEvent) => {
-      if (!drawing) return;
-      const rect = node.getBoundingClientRect();
-      ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
-      ctx.stroke();
-    };
-    node.onpointerdown = (e) => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); ctx.lineWidth = 2; ctx.strokeStyle = "#0f172a"; };
-    node.onpointermove = draw;
-    node.onpointerup = () => { drawing = false; setSignatureData(node.toDataURL("image/png")); };
-    node.onpointerleave = () => { drawing = false; };
-  };
-
   async function submit() {
     const problem=evidenceError(await readTestMode(), "delivery", {receiver:receiverName,deliveryPhotos:deliveryPhotos.length,signedInvoice:!!signedInvoice});
     if(problem)return toast.error(problem);
@@ -570,6 +554,7 @@ export function DeliveryEvidenceForm({ orderId, userId, position, onDone, onCanc
         const blob = await (await fetch(signatureData)).blob();
         const p = `${orderId}/signature-${Date.now()}.png`;
         const up = await supabase.storage.from("order-files").upload(p, blob, { contentType: "image/png" });
+        if (up.error) throw up.error;
         if (!up.error) {
           signaturePath = p;
           signatureUploads.push({ path: p, kind: "assinatura", name: "signature.png", type: "image/png", size: blob.size });
@@ -613,10 +598,7 @@ export function DeliveryEvidenceForm({ orderId, userId, position, onDone, onCanc
         placeholder="Nome do recebedor" className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm" />
       <input value={receiverDoc} onChange={(e) => setReceiverDoc(e.target.value)}
         placeholder="Documento do recebedor" className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm" />
-      <div>
-        <div className="mb-1.5 text-xs font-medium uppercase tracking-widest text-muted-foreground">Assinatura</div>
-        <canvas ref={canvasRef} width={480} height={160} className="w-full rounded-xl border border-border bg-white touch-none" />
-      </div>
+      <SignatureField onChange={setSignatureData} disabled={saving} />
       <div className="flex gap-2">
         <button onClick={onCancel} className="flex-1 rounded-xl border border-border bg-background py-3 text-sm hover:bg-accent">Cancelar</button>
         <button onClick={submit} disabled={saving}
