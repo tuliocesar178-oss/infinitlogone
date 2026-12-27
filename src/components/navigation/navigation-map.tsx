@@ -48,6 +48,7 @@ export default function NavigationMap(props: NavigationMapProps) {
   const lastCenter = useRef(0);
   const lastOverview = useRef(0);
   const gesturing = useRef(false);
+  const pendingDraw = useRef(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const colors = useRef<HTMLSpanElement>(null);
   const completedColor = useRef<HTMLSpanElement>(null);
@@ -92,11 +93,14 @@ export default function NavigationMap(props: NavigationMapProps) {
   }
   function updateMap(forceFit = false) {
     const map = mapRef.current;
-    if (!map?.isStyleLoaded()) return;
+    if (!map) return;
+    // New map tiles can be loading while the style and navigation layers are
+    // usable. Do not discard a GPS fix just because the camera changed zoom.
+    if (!map.isStyleLoaded() && !map.getLayer(ROUTE_LINE)) { pendingDraw.current = true; return; }
     const { route, position, target, heading, follow, centerRequest, overviewRequest } = latest.current;
     if (route && colors.current && completedColor.current) {
       try {
-        drawNavigationRoute(map, route, {
+        pendingDraw.current = !drawNavigationRoute(map, route, {
           line: mapColor(getComputedStyle(colors.current).color),
           casing: mapColor(getComputedStyle(colors.current).backgroundColor),
           completed: mapColor(getComputedStyle(completedColor.current).color),
@@ -143,7 +147,7 @@ export default function NavigationMap(props: NavigationMapProps) {
     mapRef.current = map;
     const redraw = () => { fitted.current = null; updateRef.current(true); };
     // style.load can precede isStyleLoaded(); retry at idle only when layers are missing.
-    const restore = () => { if (latest.current.route && (!map.getLayer(ROUTE_LINE) || !map.getLayer(ROUTE_CASING) || !map.getLayer(ROUTE_COMPLETED_LINE))) redraw(); };
+    const restore = () => { if (latest.current.route && (!map.getLayer(ROUTE_LINE) || !map.getLayer(ROUTE_CASING) || !map.getLayer(ROUTE_COMPLETED_LINE))) redraw(); else if (pendingDraw.current) updateRef.current(); };
     const failure = (event: mapboxgl.ErrorEvent) => { setMapError(`Falha ao carregar o mapa: ${event.error.message}`); };
     // Only gestures carry originalEvent; programmatic camera moves do not.
     const manual = (event: object) => { if ('originalEvent' in event && event.originalEvent) { gesturing.current = true; map.stop(); latest.current.onUserMove?.(); } };

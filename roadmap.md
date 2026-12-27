@@ -2,7 +2,7 @@
 
 ## Navegação dinâmica (27/12)
 - [x] Seguir rumo confirmado com alternativa por deslocamento, estabilizar orientação parado e adaptar zoom à velocidade; preservar GPS, destinos, etapas e exploração manual
-- [ ] Conferir movimento, curvas, parada, GPS antigo e recentralização em navegador sem enviar posições à operação
+- [x] Conferir movimento sincronizado, curvas, zoom por velocidade, parada, GPS antigo e recentralização no Mapbox com viagem simulada isolada; sem enviar posições à operação
 - [ ] Confirmar em deslocamento no aparelho do motorista após publicação; depende de GPS e celular reais
 
 ## Navegação centralizada (27/12)
