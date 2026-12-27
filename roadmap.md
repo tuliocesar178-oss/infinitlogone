@@ -1,5 +1,10 @@
 # Roadmap
 
+## Navegação centralizada (27/12)
+- [x] Compactar instruções e painel, centralizar caminhão na área livre e manter controles acessíveis sem alterar GPS, destinos ou etapas
+- [x] Conferir enquadramento, recentralização, arrastar mapa, três alturas do painel e legibilidade em 360/394 px e desktop; teste visual isolado sem posições enviadas; 9 testes passaram
+- [ ] Conferir em viagem no celular do motorista após publicação; depende de aparelho físico e GPS real
+
 ## Câmera em celulares simples (25/12)
 - [x] Substituir a abertura da câmera externa por captura interna leve em coleta, entrega, paradas, ocorrências e foto do veículo; preservar categorias, anexos e galeria; sem alterar fotos já enviadas
 - [x] Conferir no navegador com câmera simulada: captura até 1600 px / 15 fps sem áudio, categoria Nota fiscal, várias fotos, permissão negada, galeria, liberação da câmera ao sair e ausência de prévias automáticas; 17 testes de categorias/veículo passaram

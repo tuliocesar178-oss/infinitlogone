@@ -5,6 +5,7 @@ import type { NavigationRoute, Position } from '@/lib/navigation/model';
 import { drawNavigationRoute, ROUTE_SOURCE, ROUTE_LINE, ROUTE_CASING, ROUTE_COMPLETED_LINE, validPosition } from '@/lib/navigation/map-route';
 import { moveConfirmedMarker } from '@/lib/marker-motion';
 import { animationDuration } from '@/lib/tracking-sample';
+import { navigationPadding } from '@/lib/navigation/camera';
 
 export interface NavigationMapProps {
   route: NavigationRoute | null;
@@ -58,11 +59,11 @@ export default function NavigationMap(props: NavigationMapProps) {
     const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
     return `rgb(${r}, ${g}, ${b})`;
   }
-  function padding() {
+  function padding(following = false) {
     const height = container.current?.clientHeight ?? 800;
     const topPanel = document.querySelector('[data-navigation-top]')?.getBoundingClientRect();
     const bottomPanel = document.querySelector('[data-navigation-bottom]')?.getBoundingClientRect();
-    return { top: Math.min(height * .32, (topPanel?.bottom ?? 150) + 20), bottom: Math.min(height * .45, (bottomPanel?.height ?? 120) + 20), left: 35, right: 65 };
+    return navigationPadding(height, topPanel?.bottom ?? 130, bottomPanel?.height ?? 120, following);
   }
   /** Glide the truck to the new fix instead of jumping. */
   function moveTruck(to: Position, heading: number | null) {
@@ -110,10 +111,13 @@ export default function NavigationMap(props: NavigationMapProps) {
     // following. When the driver moved the map by hand, keep their view.
     const overviewAsked = overviewRequest !== lastOverview.current; lastOverview.current = overviewRequest;
     const centerAsked = centerRequest !== lastCenter.current; lastCenter.current = centerRequest;
-    if (route && (fitted.current !== route || forceFit || overviewAsked)) { overview(map, route, position); fitted.current = route; }
+    if (overviewAsked && route) { overview(map, route, position); fitted.current = route; }
     else if ((follow || centerAsked) && position) {
-      map.easeTo({ center: position, zoom: centerAsked ? 17 : Math.max(map.getZoom(), 15), pitch: 55, bearing: heading ?? map.getBearing(), duration: 900, easing: t => t, padding: { ...padding(), top: (container.current?.clientHeight ?? 800) * .45 } });
-    } else if (!route && target && forceFit) map.easeTo({ center: target, zoom: 14, duration: 500 });
+      const newRoute = fitted.current !== route;
+      map.easeTo({ center: position, zoom: centerAsked || newRoute ? 17 : Math.max(map.getZoom(), 15), pitch: 50, bearing: heading ?? map.getBearing(), duration: 700, easing: t => t, padding: padding(true) });
+      fitted.current = route;
+    } else if (route && (fitted.current !== route || forceFit)) { overview(map, route, position); fitted.current = route; }
+    else if (!route && target && forceFit) map.easeTo({ center: target, zoom: 14, duration: 500 });
   }
   const updateRef = useRef(updateMap); updateRef.current = updateMap;
 
@@ -130,16 +134,23 @@ export default function NavigationMap(props: NavigationMapProps) {
     const failure = (event: mapboxgl.ErrorEvent) => { setMapError(`Falha ao carregar o mapa: ${event.error.message}`); };
     // Only gestures carry originalEvent; programmatic camera moves do not.
     const manual = (event: object) => { if ('originalEvent' in event && event.originalEvent) latest.current.onUserMove?.(); };
-    const resize = () => map.resize();
+    const resize = () => { map.resize(); updateRef.current(); };
     map.on('load', redraw); map.on('style.load', redraw); map.on('idle', restore); map.on('error', failure);
     map.on('dragstart', manual); map.on('zoomstart', manual); map.on('rotatestart', manual); map.on('pitchstart', manual);
     const observer = new ResizeObserver(resize); observer.observe(container.current);
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+    const panels = new ResizeObserver(() => {
+      const panel = document.querySelector('[data-navigation-bottom]');
+      container.current?.closest('main')?.style.setProperty('--navigation-panel-height', `${panel?.getBoundingClientRect().height ?? 180}px`);
+      updateRef.current();
+    });
+    document.querySelectorAll('[data-navigation-top], [data-navigation-bottom]').forEach(panel => panels.observe(panel));
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-left');
     // Mapbox CSS is unlayered and beats utilities; place zoom below the instruction card.
-    const zoomCorner = container.current.querySelector<HTMLElement>('.mapboxgl-ctrl-top-right');
-    if (zoomCorner) zoomCorner.style.top = '38%';
+    const zoomCorner = container.current.querySelector<HTMLElement>('.mapboxgl-ctrl-top-left');
+    if (zoomCorner) { zoomCorner.style.top = '42%'; zoomCorner.style.left = '8px'; }
     return () => {
       observer.disconnect();
+      panels.disconnect();
       cancelMotion.current?.();
       map.off('load', redraw); map.off('style.load', redraw); map.off('idle', restore); map.off('error', failure);
       map.off('dragstart', manual); map.off('zoomstart', manual); map.off('rotatestart', manual); map.off('pitchstart', manual);

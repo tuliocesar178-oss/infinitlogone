@@ -42,7 +42,7 @@ export function StageAction({ order, userId, remaining, position }: StageActionP
   }
 
   const contact = order.status && ['driver_assigned','en_route_pickup','in_transit_to_pickup','near_pickup','arriving_pickup','at_pickup','loading'].includes(order.status) ? order.pickup_contact_name : order.delivery_contact_name;
-  const big = 'h-14 w-full text-base font-black uppercase tracking-wide';
+  const big = 'h-auto min-h-12 w-full whitespace-normal px-3 py-3 text-sm font-semibold leading-snug [&_svg]:shrink-0';
   return <div className="space-y-2">
     {pendingStop && action === 'start_unloading' && userId && <div className="space-y-2">
       <p className="text-sm font-semibold">Parada {pendingStop.sequence} · {stopKindLabel(pendingStop.kind)} — {stopTitle({ place: pendingStop.place_name, company: pendingStop.company_name, city: pendingStop.city })}</p>
@@ -55,7 +55,7 @@ export function StageAction({ order, userId, remaining, position }: StageActionP
     {stage === 'pickup_checklist' && <Button className={big} disabled={busy} onClick={() => setOpen('pickup')}><Camera />Checklist e fotos da coleta</Button>}
     {stage === 'start_trip' && <Button className={big} disabled={busy} onClick={() => run('start_delivery', 'Viagem até a entrega iniciada.')}><Truck />Iniciar viagem até a entrega</Button>}
     {(stage === 'near_delivery' || stage === 'go_delivery') && <Button className={big} variant={stage === 'near_delivery' ? 'default' : 'outline'} disabled={busy} onClick={() => openEvidence('delivery', 'start_unloading')}><FileCheck2 />Preparar entrega</Button>}
-    {stage === 'delivery_docs' && <Button className={big} disabled={busy} onClick={() => setOpen('delivery')}><FileCheck2 />Enviar comprovantes e finalizar entrega</Button>}
+    {stage === 'delivery_docs' && <Button className={big} disabled={busy} onClick={() => setOpen('delivery')}><FileCheck2 />Comprovantes e finalizar entrega</Button>}
     {(stage === 'go_pickup' || stage === 'go_delivery') && <p className="text-center text-xs text-muted-foreground">A proximidade pelo GPS só sugere a chegada; confirme com o botão quando estiver no local.</p>}
     <button type="button" className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground" onClick={() => setDetails(v => !v)} aria-expanded={details}>
       <span>{order.code ?? 'Frete'} · {STATUS_LABEL[order.status] ?? order.status}</span>{details ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}

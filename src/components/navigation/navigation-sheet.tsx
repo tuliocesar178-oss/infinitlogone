@@ -18,7 +18,7 @@ export interface NavigationSheetProps {
  * by a drag gesture.
  */
 export function NavigationSheet({ storageKey, minimized, compact, expanded }: NavigationSheetProps) {
-  const [state, setState] = useState<SheetState>('expanded');
+  const [state, setState] = useState<SheetState>('compact');
   const [dragY, setDragY] = useState(0);
   const start = useRef<number | null>(null);
   // Restore the choice for this navigation after hydration (avoids SSR mismatch).
@@ -37,7 +37,7 @@ export function NavigationSheet({ storageKey, minimized, compact, expanded }: Na
   return <section
     data-navigation-bottom
     aria-label={`Painel da navegação, ${LABEL[state]}`}
-    className={cn('absolute inset-x-2 bottom-0 z-10 mx-auto max-w-2xl rounded-t-2xl border border-b-0 border-border bg-background/95 shadow-lg backdrop-blur', start.current === null && 'transition-transform duration-200 ease-out')}
+    className={cn('absolute inset-x-0 bottom-0 z-10 mx-auto max-w-2xl rounded-t-3xl border border-b-0 border-border bg-background shadow-lg', start.current === null && 'transition-transform duration-200 ease-out')}
     style={{ transform: `translateY(${Math.max(0, dragY)}px)`, paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
   >
     <button
@@ -50,7 +50,7 @@ export function NavigationSheet({ storageKey, minimized, compact, expanded }: Na
     >
       <span className="h-1.5 w-12 rounded-full bg-muted-foreground/50" />
     </button>
-    <div className={cn('px-3', state === 'expanded' && 'max-h-[min(62vh,560px)] overflow-y-auto')}>
+    <div className={cn('px-4', state === 'expanded' && 'max-h-[min(55dvh,560px)] overflow-y-auto', state === 'compact' && 'max-h-[38dvh] overflow-y-auto')}>
       {state === 'minimized' ? minimized : state === 'compact' ? compact : expanded}
     </div>
   </section>;

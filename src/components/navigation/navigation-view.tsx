@@ -39,10 +39,10 @@ export function NavigationView({ order }: NavigationViewProps) {
   const minutes = progress ? `${Math.max(1, Math.round(progress.seconds / 60))} min` : '—';
   const arrival = progress ? new Date(Date.now() + progress.seconds * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
   const mapFallback = <div className="absolute inset-0 grid place-items-center bg-muted text-muted-foreground" role="status">Carregando mapa…</div>;
-  const summary = <dl className="grid grid-cols-3 gap-2 text-sm">
-    <div><dt className="text-xs text-muted-foreground">Distância restante</dt><dd className="font-semibold">{progress ? meters(progress.remaining) : '—'}</dd></div>
-    <div><dt className="text-xs text-muted-foreground">Tempo estimado</dt><dd className="font-semibold">{minutes}</dd></div>
-    <div><dt className="text-xs text-muted-foreground">Chegada prevista</dt><dd className="font-semibold">{arrival}</dd></div>
+  const summary = <dl className="grid grid-cols-3 items-center gap-2 text-center">
+    <div><dt className="text-[11px] text-muted-foreground">Restante</dt><dd className="text-lg font-semibold">{progress ? meters(progress.remaining) : '—'}</dd></div>
+    <div><dt className="text-[11px] text-muted-foreground">Tempo estimado</dt><dd className="text-2xl font-bold text-brand">{minutes}</dd></div>
+    <div><dt className="text-[11px] text-muted-foreground">Chegada</dt><dd className="text-lg font-semibold">{arrival}</dd></div>
   </dl>;
   const alerts = <>
     {!active && <p role="alert" className="text-sm text-destructive">Este frete não está em uma etapa disponível para navegação.</p>}
@@ -58,22 +58,26 @@ export function NavigationView({ order }: NavigationViewProps) {
   const startStop = nav.started ? <Button onClick={nav.stop}><Square />Encerrar</Button> : <Button disabled={!canStart} onClick={nav.start}><Navigation />Iniciar navegação</Button>;
   return <main className="fixed inset-0 z-50 overflow-hidden bg-background" aria-label="Navegação do frete">
     <ClientOnly fallback={mapFallback}><Suspense fallback={mapFallback}><NavigationMap route={nav.route} position={nav.position} capturedAt={nav.lastFixAt} stale={nav.gpsLost} target={target} heading={nav.heading} follow={follow && nav.started && !nav.gpsLost} centerRequest={centerRequest} overviewRequest={overviewRequest} onUserMove={() => setFollow(false)} /></Suspense></ClientOnly>
-    <section data-navigation-top className="absolute inset-x-3 z-10 mx-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 p-3 shadow-lg" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
-      <Button asChild size="icon" variant="ghost"><Link to="/driver/fretes" aria-label="Voltar aos fretes"><ArrowLeft /></Link></Button>
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true"><Turn className="h-6 w-6" /></span>
+    <section data-navigation-top className="absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 mx-auto flex max-w-2xl items-center gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-lg">
+      <span className="grid h-12 w-12 shrink-0 place-items-center" aria-hidden="true"><Turn className="h-10 w-10" /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-lg font-bold leading-tight">{progress ? meters(progress.stepRemaining) : nav.target.kind}</p>
-        <h1 className="text-sm font-semibold leading-snug">{progress?.instruction ?? (nav.started ? 'Aguardando localização' : 'Iniciar navegação')}</h1>
-        <p className="truncate text-xs text-muted-foreground">{progress?.street || nav.target.address}</p>
+        <p className="text-2xl font-bold leading-tight">{progress ? meters(progress.stepRemaining) : nav.target.kind}</p>
+        <h1 className="line-clamp-3 text-base font-semibold leading-snug">{progress?.instruction ?? (nav.started ? 'Aguardando localização' : 'Iniciar navegação')}</h1>
+        <p className="truncate pt-1 text-xs opacity-80">{progress?.street || nav.target.address}</p>
       </div>
-      <Button size="icon" variant="ghost" disabled={!nav.voiceSupported} onClick={nav.toggleVoice} aria-label={nav.voice ? 'Desativar instruções por voz' : 'Ativar instruções por voz'} title={nav.voiceSupported ? 'Instruções por voz' : 'Voz em português indisponível neste navegador'}>{nav.voice ? <Volume2 /> : <VolumeX />}</Button>
-      <Button size="icon" variant="outline" aria-label="Registrar ocorrência da viagem" title="Ocorrência da viagem" onClick={() => setIncidentOpen(true)}><AlertTriangle /></Button>
     </section>
-    {nav.started && !follow && nav.position && <Button className="absolute left-1/2 top-[40%] z-10 -translate-x-1/2 shadow-lg" onClick={center}><LocateFixed />Voltar à navegação</Button>}
+    <div className="absolute left-3 top-[calc(max(0.75rem,env(safe-area-inset-top))+11rem)] z-10">
+      <Button asChild size="icon" variant="secondary" className="h-11 w-11 rounded-full border border-border bg-background text-foreground shadow-lg"><Link to="/driver/fretes" aria-label="Voltar aos fretes"><ArrowLeft /></Link></Button>
+    </div>
+    <div className="absolute right-3 bottom-[calc(var(--navigation-panel-height,190px)+1rem)] z-10 flex flex-col items-end gap-2">
+      <Button size="icon" variant="secondary" className="h-11 w-11 rounded-full border border-border bg-background text-foreground shadow-lg" disabled={!nav.voiceSupported} onClick={nav.toggleVoice} aria-label={nav.voice ? 'Desativar instruções por voz' : 'Ativar instruções por voz'}>{nav.voice ? <Volume2 /> : <VolumeX />}</Button>
+      <Button size="icon" variant="secondary" className="h-11 w-11 rounded-full border border-border bg-background text-foreground shadow-lg" disabled={!nav.route} aria-label="Ver rota inteira" onClick={() => { setFollow(false); setOverviewRequest(value => value + 1); }}><Maximize2 /></Button>
+      <Button variant="secondary" className="h-11 rounded-full border border-border bg-background text-foreground shadow-lg" aria-label="Recentralizar navegação" disabled={!nav.position} onClick={center}><LocateFixed /><span>{follow ? 'Centralizado' : 'Recentralizar'}</span></Button>
+    </div>
     <NavigationSheet
       storageKey={`nav-sheet:${order.id}`}
       minimized={<p className="pb-1 text-center text-sm font-medium">{progress ? `${meters(progress.remaining)} · ${minutes} · chegada ${arrival}` : (nav.started ? 'Navegação ativa' : 'Toque na alça para ver o frete')}</p>}
-      compact={<div className="space-y-3 pb-1">{alerts}{summary}<StageAction order={order} userId={userId} remaining={progress?.remaining ?? null} position={nav.position} /></div>}
+      compact={<div className="space-y-3 pb-1">{summary}{alerts}{!nav.started && startStop}<StageAction order={order} userId={userId} remaining={progress?.remaining ?? null} position={nav.position} /><Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setIncidentOpen(true)}><AlertTriangle />Reportar ocorrência</Button></div>}
       expanded={<div className="space-y-3 pb-1">
         <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{order.code ?? 'Frete'}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{STATUS_LABEL[order.status] ?? order.status}</span></div>
         {alerts}
