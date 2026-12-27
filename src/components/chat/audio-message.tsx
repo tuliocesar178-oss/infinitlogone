@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { AudioPlayer } from './audio-player';
 
 export interface AudioMessageProps { path?: string; legacyUrl?: string; }
 export function AudioMessage({ path, legacyUrl }: AudioMessageProps) {
@@ -12,8 +13,8 @@ export function AudioMessage({ path, legacyUrl }: AudioMessageProps) {
       return data.signedUrl;
     },
   });
-  const url = audio.data ?? legacyUrl;
+  const url = path ? audio.data : legacyUrl;
   if (audio.isError) return <p role="alert">Não foi possível carregar o áudio.</p>;
   if (!url) return <p className="text-xs">Carregando áudio...</p>;
-  return <audio aria-label="Mensagem de áudio" controls preload="metadata" src={url} className="h-10 w-56 max-w-full" />;
+  return <AudioPlayer src={url} label="Mensagem de áudio" />;
 }
