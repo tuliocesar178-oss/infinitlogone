@@ -5,13 +5,14 @@ import type { NavigationRoute, Position } from '@/lib/navigation/model';
 import { drawNavigationRoute, ROUTE_SOURCE, ROUTE_LINE, ROUTE_CASING, ROUTE_COMPLETED_LINE, validPosition } from '@/lib/navigation/map-route';
 import { moveConfirmedMarker } from '@/lib/marker-motion';
 import { animationDuration } from '@/lib/tracking-sample';
-import { navigationPadding } from '@/lib/navigation/camera';
+import { navigationPadding, navigationZoom } from '@/lib/navigation/camera';
 
 export interface NavigationMapProps {
   route: NavigationRoute | null;
   position: Position | null;
   target: Position | null;
   heading: number | null;
+  speed?: number | null;
   capturedAt?: number | null;
   stale?: boolean;
   follow: boolean;
@@ -46,6 +47,7 @@ export default function NavigationMap(props: NavigationMapProps) {
   const previousCapture = useRef<number | null>(null);
   const lastCenter = useRef(0);
   const lastOverview = useRef(0);
+  const gesturing = useRef(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const colors = useRef<HTMLSpanElement>(null);
   const completedColor = useRef<HTMLSpanElement>(null);
@@ -72,7 +74,14 @@ export default function NavigationMap(props: NavigationMapProps) {
     const captured = latest.current.capturedAt ?? Date.now();
     if (previousCapture.current !== null && captured <= previousCapture.current) return;
     cancelMotion.current?.();
-    cancelMotion.current = moveConfirmedMarker(marker, to, animationDuration(previousCapture.current, captured, latest.current.stale), heading);
+    const map = mapRef.current;
+    const fromZoom = map?.getZoom() ?? 17;
+    const toZoom = navigationZoom(latest.current.speed ?? null);
+    if (latest.current.follow && !gesturing.current) map?.stop();
+    cancelMotion.current = moveConfirmedMarker(marker, to, animationDuration(previousCapture.current, captured, latest.current.stale), heading, undefined, (center, bearing, progress) => {
+      // One clock for truck and camera. Never predict positions beyond a GPS fix.
+      if (map && latest.current.follow && !latest.current.stale && !gesturing.current) map.jumpTo({ center, bearing: heading === null ? map.getBearing() : bearing, zoom: fromZoom + (toZoom - fromZoom) * progress, pitch: 50, padding: padding(true) });
+    });
     previousCapture.current = captured;
   }
   function overview(map: mapboxgl.Map, route: NavigationRoute, position: Position | null) {
@@ -103,8 +112,12 @@ export default function NavigationMap(props: NavigationMapProps) {
       if (!targetRef.current) { const el = document.createElement('div'); el.className = 'h-5 w-5 rounded-full border-4 border-background bg-destructive shadow-lg'; targetRef.current = new mapboxgl.Marker({ element: el }).setLngLat(target).addTo(map); }
       else targetRef.current.setLngLat(target);
     } else { targetRef.current?.remove(); targetRef.current = null; }
+    const moved = !!driverRef.current && !!position && (latest.current.capturedAt ?? Date.now()) > (previousCapture.current ?? 0);
     if (position && validPosition(position)) {
-      if (!driverRef.current) driverRef.current = new mapboxgl.Marker({ element: truckElement(), rotationAlignment: 'map', pitchAlignment: 'map', rotation: heading ?? 0 }).setLngLat(position).addTo(map);
+      if (!driverRef.current) {
+        driverRef.current = new mapboxgl.Marker({ element: truckElement(), rotationAlignment: 'map', pitchAlignment: 'map', rotation: heading ?? 0 }).setLngLat(position).addTo(map);
+        previousCapture.current = latest.current.capturedAt ?? Date.now();
+      }
       else moveTruck(position, heading);
     }
     // Camera: overview on a new route or explicit request; follow only while
@@ -114,7 +127,7 @@ export default function NavigationMap(props: NavigationMapProps) {
     if (overviewAsked && route) { overview(map, route, position); fitted.current = route; }
     else if ((follow || centerAsked) && position) {
       const newRoute = fitted.current !== route;
-      map.easeTo({ center: position, zoom: centerAsked || newRoute ? 17 : Math.max(map.getZoom(), 15), pitch: 50, bearing: heading ?? map.getBearing(), duration: 700, easing: t => t, padding: padding(true) });
+      if (!moved || centerAsked || newRoute) map.easeTo({ center: position, zoom: navigationZoom(latest.current.speed ?? null), pitch: 50, bearing: heading ?? map.getBearing(), duration: 700, easing: t => t, padding: padding(true) });
       fitted.current = route;
     } else if (route && (fitted.current !== route || forceFit)) { overview(map, route, position); fitted.current = route; }
     else if (!route && target && forceFit) map.easeTo({ center: target, zoom: 14, duration: 500 });
@@ -133,7 +146,7 @@ export default function NavigationMap(props: NavigationMapProps) {
     const restore = () => { if (latest.current.route && (!map.getLayer(ROUTE_LINE) || !map.getLayer(ROUTE_CASING) || !map.getLayer(ROUTE_COMPLETED_LINE))) redraw(); };
     const failure = (event: mapboxgl.ErrorEvent) => { setMapError(`Falha ao carregar o mapa: ${event.error.message}`); };
     // Only gestures carry originalEvent; programmatic camera moves do not.
-    const manual = (event: object) => { if ('originalEvent' in event && event.originalEvent) latest.current.onUserMove?.(); };
+    const manual = (event: object) => { if ('originalEvent' in event && event.originalEvent) { gesturing.current = true; map.stop(); latest.current.onUserMove?.(); } };
     const resize = () => { map.resize(); updateRef.current(); };
     map.on('load', redraw); map.on('style.load', redraw); map.on('idle', restore); map.on('error', failure);
     map.on('dragstart', manual); map.on('zoomstart', manual); map.on('rotatestart', manual); map.on('pitchstart', manual);
@@ -158,6 +171,6 @@ export default function NavigationMap(props: NavigationMapProps) {
       map.remove(); mapRef.current = null;
     };
   }, []);
-  useEffect(() => { if (props.stale) cancelMotion.current?.(); updateRef.current(); }, [props.position?.[0], props.position?.[1], props.target?.[0], props.target?.[1], props.heading, props.capturedAt, props.stale, props.follow, props.centerRequest, props.overviewRequest, props.route]);
+  useEffect(() => { if (props.follow) gesturing.current = false; if (props.stale) { cancelMotion.current?.(); mapRef.current?.stop(); } updateRef.current(); }, [props.position?.[0], props.position?.[1], props.target?.[0], props.target?.[1], props.heading, props.speed, props.capturedAt, props.stale, props.follow, props.centerRequest, props.overviewRequest, props.route]);
   return <div className="absolute inset-0" aria-label="Mapa de navegação Mapbox"><span ref={colors} className="hidden text-brand bg-background" /><span ref={completedColor} className="hidden text-muted-foreground" /><div ref={container} className="h-full w-full" />{mapError && <div role="alert" className="absolute inset-x-3 top-1/3 z-20 rounded-lg bg-background/95 p-3 text-sm text-destructive">{mapError}</div>}</div>;
 }

@@ -6,6 +6,7 @@ import { useDriverTracking } from '@/components/driver/tracking-context';
 import { subscribeGps } from '@/lib/shared-gps';
 import { validGpsTime } from '@/lib/tracking-sample';
 import { validPosition } from '@/lib/navigation/map-route';
+import { navigationMotion, type NavigationMotion } from '@/lib/navigation/camera';
 export function useNavigation(order: NavigationOrder) {
   const directions = useServerFn(getNavigationDirections);
   const tracking = useDriverTracking();
@@ -22,6 +23,8 @@ export function useNavigation(order: NavigationOrder) {
   const [voice, setVoice] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [heading, setHeading] = useState<number | null>(null);
+  const [speed, setSpeed] = useState<number | null>(null);
+  const motion = useRef<NavigationMotion | null>(null);
   const [lastFixAt, setLastFixAt] = useState<number | null>(null);
   const lastSyncedAt = tracking?.saved[order.id] ?? null;
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -71,7 +74,8 @@ export function useNavigation(order: NavigationOrder) {
       if (fix.current && value.timestamp <= fix.current.timestamp) return;
       if (!validPosition(pos) || !Number.isFinite(value.coords.accuracy) || value.coords.accuracy <= 0 || value.coords.accuracy > 100 || !validGpsTime(value.timestamp, Date.now(), fix.current?.timestamp)) { setGpsLost(true); setGpsError('GPS sem posição válida ou precisa recente. Aguardando nova localização.'); return; }
       fix.current = value; setGpsLost(false); setGpsError(null); setLastFixAt(value.timestamp);
-      setHeading(value.coords.heading != null && Number.isFinite(value.coords.heading) && value.coords.heading >= 0 && value.coords.heading < 360 && (value.coords.speed ?? 0) > 1 && value.coords.accuracy <= 50 ? value.coords.heading : null);
+      motion.current = navigationMotion({ position: pos, capturedAt: value.timestamp, accuracy: value.coords.accuracy, speed: value.coords.speed, heading: value.coords.heading }, motion.current);
+      setHeading(motion.current.heading); setSpeed(motion.current.speed);
       setPosition(pos);
       const current = routeRef.current;
       const metrics = current ? routeProgress(current, pos) : null;
@@ -94,5 +98,5 @@ export function useNavigation(order: NavigationOrder) {
     speechSynthesis.cancel(); speechSynthesis.speak(speech);
     return () => speechSynthesis.cancel();
   }, [voice, started, online, gpsLost, voiceSupported, progress?.stepIndex, progress && progress.stepRemaining < 150, targetKey, selected]);
-  return { started, start: () => { setStarted(true); setError(null); setGpsError(null); }, stop: () => { setStarted(false); generation.current++; setBusy(false); if ('speechSynthesis' in window) speechSynthesis.cancel(); }, position, heading, lastFixAt, lastSyncedAt, gpsError, routes, route, selected, select: setSelected, progress, traveled: traveledOffset.current + (progress?.traveled ?? 0), busy, error, syncError, online, gpsLost, voice, voiceSupported, toggleVoice: () => setVoice(v => !v), recalculate, target };
+  return { started, start: () => { setStarted(true); setError(null); setGpsError(null); }, stop: () => { setStarted(false); generation.current++; setBusy(false); if ('speechSynthesis' in window) speechSynthesis.cancel(); }, position, heading, speed, lastFixAt, lastSyncedAt, gpsError, routes, route, selected, select: setSelected, progress, traveled: traveledOffset.current + (progress?.traveled ?? 0), busy, error, syncError, online, gpsLost, voice, voiceSupported, toggleVoice: () => setVoice(v => !v), recalculate, target };
 }

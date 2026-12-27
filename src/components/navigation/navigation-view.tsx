@@ -57,7 +57,7 @@ export function NavigationView({ order }: NavigationViewProps) {
   </>;
   const startStop = nav.started ? <Button onClick={nav.stop}><Square />Encerrar</Button> : <Button disabled={!canStart} onClick={nav.start}><Navigation />Iniciar navegação</Button>;
   return <main className="fixed inset-0 z-50 overflow-hidden bg-background" aria-label="Navegação do frete">
-    <ClientOnly fallback={mapFallback}><Suspense fallback={mapFallback}><NavigationMap route={nav.route} position={nav.position} capturedAt={nav.lastFixAt} stale={nav.gpsLost} target={target} heading={nav.heading} follow={follow && nav.started && !nav.gpsLost} centerRequest={centerRequest} overviewRequest={overviewRequest} onUserMove={() => setFollow(false)} /></Suspense></ClientOnly>
+    <ClientOnly fallback={mapFallback}><Suspense fallback={mapFallback}><NavigationMap route={nav.route} position={nav.position} capturedAt={nav.lastFixAt} stale={nav.gpsLost} target={target} heading={nav.heading} speed={nav.speed} follow={follow && nav.started && !nav.gpsLost} centerRequest={centerRequest} overviewRequest={overviewRequest} onUserMove={() => setFollow(false)} /></Suspense></ClientOnly>
     <section data-navigation-top className="absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 mx-auto flex max-w-2xl items-center gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-lg">
       <span className="grid h-12 w-12 shrink-0 place-items-center" aria-hidden="true"><Turn className="h-10 w-10" /></span>
       <div className="min-w-0 flex-1">
