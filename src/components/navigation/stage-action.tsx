@@ -42,7 +42,7 @@ export function StageAction({ order, userId, remaining, position }: StageActionP
   }
 
   const contact = order.status && ['driver_assigned','en_route_pickup','in_transit_to_pickup','near_pickup','arriving_pickup','at_pickup','loading'].includes(order.status) ? order.pickup_contact_name : order.delivery_contact_name;
-  const big = 'h-auto min-h-12 w-full whitespace-normal px-3 py-3 text-sm font-semibold leading-snug [&_svg]:shrink-0';
+  const big = 'h-auto min-h-14 w-full whitespace-normal break-words px-4 py-3 text-center text-base font-bold leading-snug [&_svg]:shrink-0';
   return <div className="space-y-2">
     {pendingStop && action === 'start_unloading' && userId && <div className="space-y-2">
       <p className="text-sm font-semibold">Parada {pendingStop.sequence} · {stopKindLabel(pendingStop.kind)} — {stopTitle({ place: pendingStop.place_name, company: pendingStop.company_name, city: pendingStop.city })}</p>
