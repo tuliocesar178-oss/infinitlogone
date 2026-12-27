@@ -5,7 +5,9 @@ import type { NavigationRoute, Position } from '@/lib/navigation/model';
 import { drawNavigationRoute, ROUTE_SOURCE, ROUTE_LINE, ROUTE_CASING, ROUTE_COMPLETED_LINE, validPosition } from '@/lib/navigation/map-route';
 import { moveConfirmedMarker } from '@/lib/marker-motion';
 import { animationDuration } from '@/lib/tracking-sample';
-import { navigationPadding, navigationZoom } from '@/lib/navigation/camera';
+import { navigationPadding, navigationZoom, navigationCameraFollows } from '@/lib/navigation/camera';
+import { Minus, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export interface NavigationMapProps {
   route: NavigationRoute | null;
@@ -53,6 +55,21 @@ export default function NavigationMap(props: NavigationMapProps) {
   const colors = useRef<HTMLSpanElement>(null);
   const completedColor = useRef<HTMLSpanElement>(null);
 
+  function pauseFollow() {
+    gesturing.current = true;
+    mapRef.current?.stop();
+    latest.current.onUserMove?.();
+  }
+  function changeZoom(direction: 'in' | 'out') {
+    const map = mapRef.current;
+    if (!map) return;
+    // SDK zoom buttons do not always emit originalEvent. Pause explicitly
+    // before zooming so GPS animation cannot overwrite the driver's choice.
+    pauseFollow();
+    if (direction === 'in') map.zoomIn({ duration: 250 });
+    else map.zoomOut({ duration: 250 });
+  }
+
   function mapColor(cssColor: string) {
     // Mapbox's color parser does not support the design system's OKLCH values.
     const canvas = document.createElement('canvas'); canvas.width = 1; canvas.height = 1;
@@ -78,10 +95,10 @@ export default function NavigationMap(props: NavigationMapProps) {
     const map = mapRef.current;
     const fromZoom = map?.getZoom() ?? 17;
     const toZoom = navigationZoom(latest.current.speed ?? null);
-    if (latest.current.follow && !gesturing.current) map?.stop();
+    if (navigationCameraFollows(latest.current.follow, gesturing.current)) map?.stop();
     cancelMotion.current = moveConfirmedMarker(marker, to, animationDuration(previousCapture.current, captured, latest.current.stale), heading, undefined, (center, bearing, progress) => {
       // One clock for truck and camera. Never predict positions beyond a GPS fix.
-      if (map && latest.current.follow && !latest.current.stale && !gesturing.current) map.jumpTo({ center, bearing: heading === null ? map.getBearing() : bearing, zoom: fromZoom + (toZoom - fromZoom) * progress, pitch: 50, padding: padding(true) });
+      if (map && navigationCameraFollows(latest.current.follow, gesturing.current) && !latest.current.stale) map.jumpTo({ center, bearing: heading === null ? map.getBearing() : bearing, zoom: fromZoom + (toZoom - fromZoom) * progress, pitch: 50, padding: padding(true) });
     });
     previousCapture.current = captured;
   }
@@ -129,7 +146,7 @@ export default function NavigationMap(props: NavigationMapProps) {
     const overviewAsked = overviewRequest !== lastOverview.current; lastOverview.current = overviewRequest;
     const centerAsked = centerRequest !== lastCenter.current; lastCenter.current = centerRequest;
     if (overviewAsked && route) { overview(map, route, position); fitted.current = route; }
-    else if ((follow || centerAsked) && position) {
+    else if ((navigationCameraFollows(follow, gesturing.current) || centerAsked) && position) {
       const newRoute = fitted.current !== route;
       if (!moved || centerAsked || newRoute) map.easeTo({ center: position, zoom: navigationZoom(latest.current.speed ?? null), pitch: 50, bearing: heading ?? map.getBearing(), duration: 700, easing: t => t, padding: padding(true) });
       fitted.current = route;
@@ -150,7 +167,7 @@ export default function NavigationMap(props: NavigationMapProps) {
     const restore = () => { if (latest.current.route && (!map.getLayer(ROUTE_LINE) || !map.getLayer(ROUTE_CASING) || !map.getLayer(ROUTE_COMPLETED_LINE))) redraw(); else if (pendingDraw.current) updateRef.current(); };
     const failure = (event: mapboxgl.ErrorEvent) => { setMapError(`Falha ao carregar o mapa: ${event.error.message}`); };
     // Only gestures carry originalEvent; programmatic camera moves do not.
-    const manual = (event: object) => { if ('originalEvent' in event && event.originalEvent) { gesturing.current = true; map.stop(); latest.current.onUserMove?.(); } };
+    const manual = (event: object) => { if ('originalEvent' in event && event.originalEvent) pauseFollow(); };
     const resize = () => { map.resize(); updateRef.current(); };
     map.on('load', redraw); map.on('style.load', redraw); map.on('idle', restore); map.on('error', failure);
     map.on('dragstart', manual); map.on('zoomstart', manual); map.on('rotatestart', manual); map.on('pitchstart', manual);
@@ -161,10 +178,6 @@ export default function NavigationMap(props: NavigationMapProps) {
       updateRef.current();
     });
     document.querySelectorAll('[data-navigation-top], [data-navigation-bottom]').forEach(panel => panels.observe(panel));
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-left');
-    // Mapbox CSS is unlayered and beats utilities; place zoom below the instruction card.
-    const zoomCorner = container.current.querySelector<HTMLElement>('.mapboxgl-ctrl-top-left');
-    if (zoomCorner) { zoomCorner.style.top = '42%'; zoomCorner.style.left = '8px'; }
     return () => {
       observer.disconnect();
       panels.disconnect();
@@ -175,6 +188,13 @@ export default function NavigationMap(props: NavigationMapProps) {
       map.remove(); mapRef.current = null;
     };
   }, []);
-  useEffect(() => { if (props.follow) gesturing.current = false; if (props.stale) { cancelMotion.current?.(); mapRef.current?.stop(); } updateRef.current(); }, [props.position?.[0], props.position?.[1], props.target?.[0], props.target?.[1], props.heading, props.speed, props.capturedAt, props.stale, props.follow, props.centerRequest, props.overviewRequest, props.route]);
-  return <div className="absolute inset-0" aria-label="Mapa de navegação Mapbox"><span ref={colors} className="hidden text-brand bg-background" /><span ref={completedColor} className="hidden text-muted-foreground" /><div ref={container} className="h-full w-full" />{mapError && <div role="alert" className="absolute inset-x-3 top-1/3 z-20 rounded-lg bg-background/95 p-3 text-sm text-destructive">{mapError}</div>}</div>;
+  // Only an explicit return to following unlocks the camera, never a GPS fix.
+  useEffect(() => { if (props.follow) gesturing.current = false; }, [props.follow, props.centerRequest]);
+  useEffect(() => { if (props.stale) { cancelMotion.current?.(); mapRef.current?.stop(); } updateRef.current(); }, [props.position?.[0], props.position?.[1], props.target?.[0], props.target?.[1], props.heading, props.speed, props.capturedAt, props.stale, props.follow, props.centerRequest, props.overviewRequest, props.route]);
+  return <div className="absolute inset-0" aria-label="Mapa de navegação Mapbox"><span ref={colors} className="hidden text-brand bg-background" /><span ref={completedColor} className="hidden text-muted-foreground" /><div ref={container} className="h-full w-full touch-none" />
+    <div role="group" aria-label="Zoom do mapa" className="absolute left-3 top-[42%] z-10 flex flex-col gap-1 rounded-2xl border border-border bg-background p-1 text-foreground shadow-lg">
+      <Button size="icon" variant="ghost" className="h-11 w-11 rounded-xl" aria-label="Aproximar mapa" onClick={() => changeZoom('in')}><Plus className="h-6 w-6" /></Button>
+      <Button size="icon" variant="ghost" className="h-11 w-11 rounded-xl" aria-label="Afastar mapa" onClick={() => changeZoom('out')}><Minus className="h-6 w-6" /></Button>
+    </div>
+    {mapError && <div role="alert" className="absolute inset-x-3 top-1/3 z-20 rounded-lg bg-background/95 p-3 text-sm text-destructive">{mapError}</div>}</div>;
 }

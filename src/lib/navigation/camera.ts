@@ -32,6 +32,11 @@ export function navigationZoom(speed: number | null): number {
   return 17.5 - Math.min(1, valid / 22) * 1.7;
 }
 
+/** Manual zoom/pan takes priority until the driver explicitly recenters. */
+export function navigationCameraFollows(follow: boolean, manuallyMoved: boolean): boolean {
+  return follow && !manuallyMoved;
+}
+
 /** Keep the truck horizontally centered and below the midpoint of the free map. */
 export function navigationPadding(height: number, top: number, bottom: number, following = false) {
   const topInset = Math.min(height * .32, top + 16);

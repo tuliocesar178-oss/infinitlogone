@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { navigationPadding, navigationMotion, navigationZoom, type NavigationFix } from '../src/lib/navigation/camera';
+import { navigationPadding, navigationMotion, navigationZoom, navigationCameraFollows, type NavigationFix } from '../src/lib/navigation/camera';
+
+test('manual zoom overrides automatic following until recentering', () => {
+  expect(navigationCameraFollows(true, true)).toBe(false);
+  expect(navigationCameraFollows(false, false)).toBe(false);
+  expect(navigationCameraFollows(true, false)).toBe(true);
+});
 
 test('centers horizontally and leaves more visible road ahead of the truck', () => {
   const padding = navigationPadding(853, 130, 190, true);

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Zoom da navegação (27/12)
+- [x] Controles de aproximar/afastar pausam explicitamente o acompanhamento; novas posições não desfazem exploração manual
+- [x] Conferir botões, pinça de dois dedos, zoom preservado após atualização GPS e Recentralizar no navegador em 394×853, com mapa isolado sem alterar frete real
+- [ ] Confirmar no celular do motorista após publicação; depende do aparelho físico
+
 ## Navegação dinâmica (27/12)
 - [x] Seguir rumo confirmado com alternativa por deslocamento, estabilizar orientação parado e adaptar zoom à velocidade; preservar GPS, destinos, etapas e exploração manual
 - [x] Conferir movimento sincronizado, curvas, zoom por velocidade, parada, GPS antigo e recentralização no Mapbox com viagem simulada isolada; sem enviar posições à operação
