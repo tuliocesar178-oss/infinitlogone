@@ -11,3 +11,17 @@ describe('GPS chronological contract', () => {
   it('heading turns through the shortest arc', () => { expect(headingDelta(359, 1)).toBe(2); expect(headingDelta(1, 359)).toBe(-2); });
   it('refetch cannot prefer an older order snapshot over a newer driver point', () => { expect(trackingPosition({ current_lat: -23, current_lng: -46, last_ping_at: '2026-12-02T00:23:00Z' }, { current_lat: -22, current_lng: -44, last_seen_at: '2026-12-02T00:24:00Z' })).toEqual({ current_lat: -22, current_lng: -44, last_ping_at: '2026-12-02T00:24:00Z' }); });
 });
+import { gpsRejectionFinal } from '../src/lib/tracking-sample';
+describe('GPS samples the server will never accept', () => {
+  it('drops positions of a closed or removed freight', () => {
+    expect(gpsRejectionFinal({ code: '42501', message: 'Trip is not active' })).toBe(true);
+    expect(gpsRejectionFinal({ code: '42501', message: 'Order not authorized' })).toBe(true);
+    expect(gpsRejectionFinal({ code: '22023', message: 'Invalid GPS sample' })).toBe(true);
+  });
+  it('keeps retrying sign-in, network and unknown failures', () => {
+    expect(gpsRejectionFinal({ code: '42501', message: 'Authentication required' })).toBe(false);
+    expect(gpsRejectionFinal({ code: '42501', message: 'Driver not authorized' })).toBe(false);
+    expect(gpsRejectionFinal({ code: '57014', message: 'canceling statement due to statement timeout' })).toBe(false);
+    expect(gpsRejectionFinal({})).toBe(false);
+  });
+});

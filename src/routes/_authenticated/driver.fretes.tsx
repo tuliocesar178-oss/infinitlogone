@@ -48,6 +48,8 @@ function DriverFreights() {
         .from("orders")
         .select("id, code, tracking_code, status, origin_address, origin_city, destination_address, destination_city, origin_lat, origin_lng, destination_lat, destination_lng, current_lat, current_lng, driver_amount, distance_km, cargo_description, updated_at, schedule_mode, pickup_window_start, start_release_at")
         .eq("driver_id", userId)
+        // Removed freights stay only as completed history, never as active or cancelled routes.
+        .or("deleted_at.is.null,status.in.(delivered,finalized)")
         .order("updated_at", { ascending: false })
         .limit(100);
       if (error) throw error;

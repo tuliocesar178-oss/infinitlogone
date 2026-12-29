@@ -21,6 +21,7 @@ export function useTrackingOutbox(userId: string) {
           const result = await sync({ data: { ...sample, sentAt: new Date().toISOString() } });
           if (result.sampleId !== sample.sampleId) throw new Error('Confirmação GPS inválida.');
           await acknowledgeGps(sample.sampleId);
+          if (result.discarded) continue; // Refused for good: removed from the queue, never shown as saved.
           setSaved(previous => ({ ...previous, [sample.orderId]: result.savedAt }));
         } catch (problem) { failure = problem; if (!navigator.onLine) break; }
       }

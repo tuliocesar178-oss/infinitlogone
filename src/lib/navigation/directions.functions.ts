@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { navigationActive, navigationTarget } from './model';
 import { positionSchema as position, geometrySchema as geometry } from './map-route';
-import { trackingSampleSchema } from '@/lib/tracking-sample';
+import { gpsRejectionFinal, trackingSampleSchema } from '@/lib/tracking-sample';
 import { withNextStopTarget } from '@/lib/freight-stops';
 const route = z.object({ distance: z.number().nonnegative(), duration: z.number().nonnegative(), geometry, legs: z.array(z.object({ steps: z.array(z.object({ distance: z.number(), duration: z.number(), geometry, name: z.string().optional(), maneuver: z.object({ instruction: z.string(), type: z.string(), modifier: z.string().optional(), location: z.array(z.number()) }) })) })) });
 export const getNavigationDirections = createServerFn({ method: 'POST' })
@@ -34,6 +34,11 @@ export const syncNavigationPosition = createServerFn({ method: 'POST' })
   .inputValidator(input => trackingSampleSchema.parse(input))
   .handler(async ({ data, context }) => {
     const result = await context.supabase.rpc('acknowledge_gps_sample', { _sample: data });
-    if (result.error) { console.error('GPS acknowledgement', result.error.code); throw new Error('Não foi possível confirmar a posição. Verifique a conexão e o acesso ao frete.'); }
-    return z.object({ savedAt: z.string(), sampleId: z.string().uuid(), duplicate: z.boolean() }).parse(result.data);
+    if (result.error) {
+      console.error('GPS acknowledgement', result.error.code);
+      // A closed or removed freight never accepts positions: tell the device to drop the sample.
+      if (gpsRejectionFinal(result.error)) return { discarded: true as const, sampleId: data.sampleId };
+      throw new Error('Não foi possível confirmar a posição. Verifique a conexão e o acesso ao frete.');
+    }
+    return { discarded: false as const, ...z.object({ savedAt: z.string(), sampleId: z.string().uuid(), duplicate: z.boolean() }).parse(result.data) };
   });

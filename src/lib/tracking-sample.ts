@@ -10,6 +10,15 @@ export const trackingSampleSchema = z.object({
   status: z.string(),
 });
 export type TrackingSample = z.infer<typeof trackingSampleSchema>;
+/**
+ * True when the server will never accept this sample (trip closed or removed, freight no
+ * longer the driver's, malformed sample), so retrying it would block the queue forever.
+ * Missing sign-in, network and unknown failures stay retryable.
+ */
+export function gpsRejectionFinal(error: { code?: string | null; message?: string | null }): boolean {
+  if (error.code === '22023') return true;
+  return error.code === '42501' && ['Trip is not active', 'Order not authorized'].some(text => (error.message ?? '').includes(text));
+}
 export interface TrackingPoint { lat: number; lng: number; created_at: string; speed: number | null; heading: number | null; accuracy: number | null; received_at?: string | null }
 export function newerPosition(next: string | null | undefined, previous: string | null | undefined): boolean {
   const n = Date.parse(next ?? ''); const p = Date.parse(previous ?? '');

@@ -61,6 +61,7 @@ function DriverHome() {
           )
         `)
         .eq("driver_id", userId)
+        .is("deleted_at", null) // A freight removed by the team is no longer in progress.
         .not("status", "in", "(delivered,finalized,cancelled)")
         .order("updated_at", { ascending: false })
         .limit(20);
