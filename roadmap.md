@@ -1,5 +1,11 @@
 # Roadmap
 
+## Histórico de ofertas do motorista (29/12)
+- [x] Histórico mostra somente ofertas aceitas; recusada, expirada e cancelada ficam de fora
+- [x] Regra testada em tests/freight-offers.test.ts
+- [ ] Conferir a tela no celular do motorista após publicação
+
+
 ## Zoom da navegação (27/12)
 - [x] Controles de aproximar/afastar pausam explicitamente o acompanhamento; novas posições não desfazem exploração manual
 - [x] Conferir botões, pinça de dois dedos, zoom preservado após atualização GPS e Recentralizar no navegador em 394×853, com mapa isolado sem alterar frete real

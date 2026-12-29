@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { brl } from "@/lib/pf";
+import { DRIVER_OFFER_HISTORY_STATUSES, showsInDriverOfferHistory } from "@/lib/freight-offers";
 import { ArrowLeft, Check, Clock, X, MessageCircle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/driver/ofertas/historico")({
@@ -17,7 +18,6 @@ export const Route = createFileRoute("/_authenticated/driver/ofertas/historico")
 
 const STATUS_META: Record<string, { label: string; icon: any; cls: string }> = {
   accepted: { label: "Aceita", icon: Check, cls: "bg-emerald-100 text-emerald-800" },
-  declined: { label: "Recusada", icon: X, cls: "bg-red-100 text-red-700" },
   expired: { label: "Expirada", icon: Clock, cls: "bg-muted text-muted-foreground" },
   cancelled: { label: "Cancelada", icon: X, cls: "bg-muted text-muted-foreground" },
   negotiating: { label: "Em negociação", icon: MessageCircle, cls: "bg-brand/10 text-brand" },
@@ -40,13 +40,15 @@ function OffersHistory() {
         .from("freight_offers")
         .select("*")
         .eq("driver_id", userId)
-        .in("status", ["accepted", "declined", "expired", "cancelled"])
+        .in("status", [...DRIVER_OFFER_HISTORY_STATUSES])
         .order("created_at", { ascending: false })
         .limit(80);
       if (!offers?.length) return [];
       const ids = offers.map((o) => o.order_id);
       const { data: orders } = await supabase.from("orders").select("id, code, origin_city, destination_city").in("id", ids);
-      return offers.map((o) => ({ offer: o, order: orders?.find((x) => x.id === o.order_id) }));
+      return offers
+        .filter((o) => showsInDriverOfferHistory(o.status))
+        .map((o) => ({ offer: o, order: orders?.find((x) => x.id === o.order_id) }));
     },
   });
 
@@ -60,7 +62,7 @@ function OffersHistory() {
         </Link>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Histórico de ofertas</h1>
-          <p className="text-sm text-muted-foreground">Últimas 80 ofertas concluídas.</p>
+          <p className="text-sm text-muted-foreground">Últimas 80 ofertas aceitas.</p>
         </div>
       </div>
 

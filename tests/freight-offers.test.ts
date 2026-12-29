@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { offerAwaitingDriver } from '../src/lib/freight-offers';
+import { DRIVER_OFFER_HISTORY_STATUSES, offerAwaitingDriver, showsInDriverOfferHistory } from '../src/lib/freight-offers';
 
 describe('vigência das ofertas do motorista', () => {
   test('oferta pendente continua visível mesmo com o prazo antigo vencido', () => {
@@ -18,5 +18,24 @@ describe('vigência das ofertas do motorista', () => {
 
   test('a recusa continua ocultando somente a oferta daquele motorista', () => {
     expect(offerAwaitingDriver({ status: 'declined', expires_at: null })).toBe(false);
+  });
+});
+
+describe('histórico de ofertas do motorista', () => {
+  test('a oferta recusada não entra no histórico', () => {
+    expect(DRIVER_OFFER_HISTORY_STATUSES).not.toContain('declined');
+    expect(showsInDriverOfferHistory('declined')).toBe(false);
+  });
+
+  test('só a oferta aceita entra no histórico', () => {
+    expect([...DRIVER_OFFER_HISTORY_STATUSES]).toEqual(['accepted']);
+    expect(showsInDriverOfferHistory('accepted')).toBe(true);
+    expect(showsInDriverOfferHistory('expired')).toBe(false);
+    expect(showsInDriverOfferHistory('cancelled')).toBe(false);
+  });
+
+  test('uma oferta ainda aberta não aparece como concluída', () => {
+    expect(showsInDriverOfferHistory('pending')).toBe(false);
+    expect(showsInDriverOfferHistory('negotiating')).toBe(false);
   });
 });

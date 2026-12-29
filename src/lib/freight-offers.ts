@@ -10,3 +10,13 @@ export interface FreightOfferVisibility {
 export function offerAwaitingDriver(offer: FreightOfferVisibility): boolean {
   return offer.status === "pending" || offer.status === "negotiating";
 }
+
+/**
+ * Estados de oferta que entram no histórico visível ao motorista.
+ * Só o aceite conta: recusa, expiração e cancelamento ficam de fora.
+ */
+export const DRIVER_OFFER_HISTORY_STATUSES = ["accepted"] as const;
+
+export function showsInDriverOfferHistory(status: string): boolean {
+  return (DRIVER_OFFER_HISTORY_STATUSES as readonly string[]).includes(status);
+}
